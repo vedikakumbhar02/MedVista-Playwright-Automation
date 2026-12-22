@@ -1,0 +1,11 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="MedVista Pharmacy Module Suite" verbose="1">
+    <listeners>
+        <listener class-name="io.qameta.allure.testng.AllureTestNg"/>
+    </listeners>
+    <test name="Pharmacy Module">
+        <packages>
+            <package name="com.medvista.qa.tests.modules.pharmacy"/>
+        </packages>
+    </test>
+</suite>

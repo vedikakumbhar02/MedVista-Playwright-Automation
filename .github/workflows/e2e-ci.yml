@@ -1,0 +1,105 @@
+name: MedVista E2E Automation CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment (dev or staging)"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+          - staging
+      suite_profile:
+        description: "Maven suite profile to run"
+        required: true
+        default: "readonly"
+        type: choice
+        options:
+          - smoke
+          - api
+          - readonly
+          - rbac
+          - e2e
+      allow_mutations:
+        description: "Explicitly allow mutating patient/admission/discharge tests"
+        required: true
+        default: false
+        type: boolean
+  schedule:
+    - cron: "0 2 * * 1-5" # Weekdays 02:00 UTC safe non-mutating regression
+
+jobs:
+  playwright-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MEDVISTA_ENV: ${{ inputs.environment || 'dev' }}
+      PLAYWRIGHT_HEADLESS: "true"
+      MEDVISTA_ALLOW_MUTATIONS: ${{ inputs.allow_mutations || 'false' }}
+      MEDVISTA_ADMIN_USER: ${{ secrets.MEDVISTA_ADMIN_USER }}
+      MEDVISTA_ADMIN_PASS: ${{ secrets.MEDVISTA_ADMIN_PASS }}
+      MEDVISTA_DOCTOR_USER: ${{ secrets.MEDVISTA_DOCTOR_USER }}
+      MEDVISTA_DOCTOR_PASS: ${{ secrets.MEDVISTA_DOCTOR_PASS }}
+      MEDVISTA_NURSE_USER: ${{ secrets.MEDVISTA_NURSE_USER }}
+      MEDVISTA_NURSE_PASS: ${{ secrets.MEDVISTA_NURSE_PASS }}
+      MEDVISTA_FRONTDESK_USER: ${{ secrets.MEDVISTA_FRONTDESK_USER }}
+      MEDVISTA_FRONTDESK_PASS: ${{ secrets.MEDVISTA_FRONTDESK_PASS }}
+      MEDVISTA_BILLING_USER: ${{ secrets.MEDVISTA_BILLING_USER }}
+      MEDVISTA_BILLING_PASS: ${{ secrets.MEDVISTA_BILLING_PASS }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "11"
+          cache: "maven"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-1.49.0
+
+      - name: Compile & Install Playwright Chromium
+        run: |
+          chmod +x mvnw
+          ./mvnw -B test-compile
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            ./mvnw -B exec:java -e -Dexec.mainClass="com.microsoft.playwright.CLI" -Dexec.args="install --with-deps chromium"
+          else
+            ./mvnw -B exec:java -e -Dexec.mainClass="com.microsoft.playwright.CLI" -Dexec.args="install-deps chromium" || true
+          fi
+
+      - name: Execute Test Suite
+        run: |
+          PROFILE="${{ inputs.suite_profile || 'readonly' }}"
+          ./mvnw -B test -P"${PROFILE}",ci -Denv="${MEDVISTA_ENV}" -DallowMutations="${MEDVISTA_ALLOW_MUTATIONS}"
+
+      - name: Generate Allure Report
+        if: always()
+        run: ./mvnw -B allure:report
+
+      - name: Upload Allure Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report-${{ inputs.environment || 'dev' }}-${{ inputs.suite_profile || 'readonly' }}
+          path: target/allure-report
+          retention-days: 14
+
+      - name: Upload Failure Traces, Screenshots & Videos
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-artifacts
+          path: |
+            target/test-artifacts
+            target/logs
+          retention-days: 7

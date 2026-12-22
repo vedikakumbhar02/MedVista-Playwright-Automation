@@ -1,0 +1,33 @@
+# Build & Maven
+target/
+*.iml
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+
+# Secrets & Environment Overrides (NEVER commit real credentials)
+.env
+.env.*
+!.env.example
+*.p12
+*.pem
+*.key
+storage-state/
+
+# Test Artifacts & Reports
+.allure/
+allure-results/
+allure-report/
+reports/
+test-artifacts/
+traces/
+videos/
+screenshots/
+logs/
+*.log
+
+# OS Files
+.DS_Store
+Thumbs.db

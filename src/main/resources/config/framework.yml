@@ -1,0 +1,16 @@
+defaultEnv: dev
+browser: chromium
+headless: true
+slowMoMs: 0
+defaultTimeoutMs: 20000
+navigationTimeoutMs: 45000
+apiTimeoutMs: 30000
+viewportWidth: 1440
+viewportHeight: 900
+recordTrace: onFailure
+recordVideo: onFailure
+captureScreenshotOnFailure: true
+artifactsDir: target/test-artifacts
+storageStateDir: target/storage-state
+allowMutations: false
+retryCount: 1

@@ -1,0 +1,54 @@
+{
+  "admission": {
+    "careSetting": "IP",
+    "department": "General Medicine",
+    "specialityIdentifier": "Gen-Med",
+    "payerType": "Ins",
+    "payerDisplayFallback": "Insurance",
+    "preferredWard": "GENERAL WARD B4",
+    "preferredBedCategory": "General Ward",
+    "physicianQuery": "Akshata",
+    "physicianDisplay": "Mrs. Akshata Dolli",
+    "admissionWardType": "Direct Admission"
+  },
+  "insurance": {
+    "receiver": "MEDI ASSIST INSURANCE TPA PVT. LTD.",
+    "payer": "MEDI ASSIST INSURANCE TPA PVT. LTD.",
+    "network": "MEDI ASSIST INSURANCE TPA PVT. LTD.",
+    "memberIdPrefix": "MEMQA",
+    "policyNumberPrefix": "POLQA",
+    "payerSplitRatio": 0.5,
+    "approvalType": "PATIENT_AND_PAYER",
+    "finalApproval": true
+  },
+  "discharge": {
+    "dischargeTypeId": 1610,
+    "dischargeTypeName": "Discharge to Home",
+    "dischargeTypeIdentifier": "dis-on-home",
+    "dischargeSummaryFilter": "Final Discharge Completed",
+    "requiredClearanceDepartments": [
+      "Lab",
+      "Radiology",
+      "Physiotherapy",
+      "Haemodialysis",
+      "OT",
+      "Diet",
+      "Clinical",
+      "Insurance"
+    ]
+  },
+  "billing": {
+    "defaultPriceBookId": 21,
+    "serviceItemCount": 10,
+    "minBillAmount": 10000,
+    "preferExpensiveLabItems": true,
+    "preferredBillingCategories": [
+      "Laboratory",
+      "PATHOLOGY CHARGES"
+    ],
+    "excludeItemKeywords": [
+      "brought forward"
+    ],
+    "expectedInvoicePrefix": "INVI"
+  }
+}
