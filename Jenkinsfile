@@ -14,7 +14,7 @@ pipeline {
     options {
         timestamps()
         timeout(time: 60, unit: 'MINUTES')
-        buildDiscarder(logRotator(numToStr: '30'))
+        buildDiscarder(logRotator(numToKeepStr: '30'))
     }
 
     environment {
