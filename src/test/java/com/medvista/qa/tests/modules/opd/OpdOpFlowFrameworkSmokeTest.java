@@ -32,6 +32,11 @@ public class OpdOpFlowFrameworkSmokeTest extends TestNgBaseTest {
         assertThat(def.doctor().search()).isEqualTo("Bhuvi");
         assertThat(def.directVisit().specialization()).isEqualTo("Cardiology");
         assertThat(def.directVisit().doctorSearch()).isEqualTo("akash");
+        assertThat(def.directVisitExistingPatient().specialization()).isEqualTo("Cardiology");
+        assertThat(def.directVisitExistingPatient().existingPatientQueries()).isNotEmpty();
+        assertThat(def.directVisitExistingPatient().requireRegistrationFee()).isFalse();
+        assertThat(def.serviceOrdersExistingPatient().orderingPhysician()).isEqualTo("Utkal Consultant");
+        assertThat(def.serviceOrdersExistingPatient().existingPatientQueries()).isNotEmpty();
         assertThat(akash.name()).isEqualTo("akash");
         assertThat(def.labOrders().testQueries()).isNotEmpty();
         assertThat(def.radiologyOrders().testQueries()).isNotEmpty();

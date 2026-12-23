@@ -144,20 +144,29 @@ public class MultiOrderConsultationPage {
     }
 
     private Locator waitForPatientRow(Page page, String uhid) {
-        Locator patientRow = page.getByRole(AriaRole.ROW, new Page.GetByRoleOptions().setName(Pattern.compile(uhid)))
+        Locator readyRow = page.getByRole(AriaRole.ROW, new Page.GetByRoleOptions().setName(Pattern.compile(uhid)))
+                .filter(new Locator.FilterOptions().setHas(
+                        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions()
+                                .setName(Pattern.compile("Start|Continue", Pattern.CASE_INSENSITIVE)))))
+                .first();
+        Locator anyRow = page.getByRole(AriaRole.ROW, new Page.GetByRoleOptions().setName(Pattern.compile(uhid)))
                 .first();
         Locator refreshBtn = page.locator("button:has(.pi-refresh), button[aria-label*='Refresh' i]").first();
         Locator clearSearchBtn = page.locator("header .pi-times, .layout-topbar .pi-times, button:has(.pi-times)")
                 .first();
         long deadline = System.currentTimeMillis() + 60_000;
-        while (!patientRow.isVisible()) {
+        while (!readyRow.isVisible()) {
             if (System.currentTimeMillis() >= deadline) {
-                patientRow.waitFor();
+                anyRow.waitFor();
                 break;
             }
             try {
-                patientRow.waitFor(new Locator.WaitForOptions().setTimeout(8_000));
+                readyRow.waitFor(new Locator.WaitForOptions().setTimeout(8_000));
             } catch (TimeoutError ignored) {
+                if (anyRow.isVisible() && anyRow.getByRole(AriaRole.BUTTON,
+                        new Locator.GetByRoleOptions().setName(Pattern.compile("Start|Continue", Pattern.CASE_INSENSITIVE))).count() > 0) {
+                    return anyRow;
+                }
                 if (clearSearchBtn.count() > 0 && clearSearchBtn.isVisible()) {
                     clearSearchBtn.click();
                     page.waitForTimeout(500);
@@ -168,7 +177,7 @@ public class MultiOrderConsultationPage {
                 page.waitForTimeout(1_000);
             }
         }
-        return patientRow;
+        return readyRow.isVisible() ? readyRow : anyRow;
     }
 
     private String addLabOrder(Page page, LabOrdersDataset cfg) {
