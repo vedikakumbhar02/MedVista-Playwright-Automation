@@ -50,7 +50,7 @@ public class RisConductAndReportPage {
             Page page,
             String uhid,
             RadiologyOrdersDataset dataset,
-            OpFlowContext OpFlowContext) {
+            OpFlowContext flowContext) {
         RadiologyOrdersDataset cfg = dataset != null ? dataset : OpFlowDatasets.getActiveDataset().radiologyOrders();
         ensureRisModuleOpen(page);
 
@@ -73,8 +73,8 @@ public class RisConductAndReportPage {
                     .first().click();
             checkInDialog.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
             page.waitForTimeout(1_200);
-            if (OpFlowContext != null) {
-                OpFlowContext.radiologyCheckedIn = true;
+            if (flowContext != null) {
+                flowContext.radiologyCheckedIn = true;
             }
             System.out.println("      RIS Check In completed for UHID: " + uhid);
             row = waitForPatientRowInQueue(page, "Search Conduct Q", uhid);
@@ -133,8 +133,8 @@ public class RisConductAndReportPage {
                 new Page.WaitForURLOptions().setTimeout(25_000));
         page.waitForTimeout(1_000);
 
-        if (OpFlowContext != null) {
-            OpFlowContext.radiologyConducted = true;
+        if (flowContext != null) {
+            flowContext.radiologyConducted = true;
         }
         System.out.println("      RIS Exam Marked Conducted for UHID: " + uhid);
     }
@@ -143,11 +143,11 @@ public class RisConductAndReportPage {
             Page page,
             String uhid,
             RadiologyOrdersDataset dataset,
-            OpFlowContext OpFlowContext) {
+            OpFlowContext flowContext) {
         RadiologyOrdersDataset cfg = dataset != null ? dataset : OpFlowDatasets.getActiveDataset().radiologyOrders();
         ensureRisModuleOpen(page);
 
-        if (OpFlowContext == null || !OpFlowContext.radiologyReported) {
+        if (flowContext == null || !flowContext.radiologyReported) {
             openRisMenu(page, "#/ris/reporting-q");
             Locator reportRow = waitForPatientRowInQueue(page, "Search Report Q", uhid);
             reportRow.locator("button").first().click(new Locator.ClickOptions().setForce(true));
@@ -193,8 +193,8 @@ public class RisConductAndReportPage {
             completeConfirm.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
             page.waitForTimeout(1_200);
 
-            if (OpFlowContext != null) {
-                OpFlowContext.radiologyReported = true;
+            if (flowContext != null) {
+                flowContext.radiologyReported = true;
             }
             System.out.println("      RIS Report Saved & Completed for UHID: " + uhid);
         }
@@ -231,8 +231,8 @@ public class RisConductAndReportPage {
         if (!releasedText.toUpperCase().contains("RELEASED")) {
             throw new IllegalStateException("Expected RELEASED status in Released Reports Q for UHID " + uhid + ", got: " + releasedText);
         }
-        if (OpFlowContext != null) {
-            OpFlowContext.radiologyReportReleased = true;
+        if (flowContext != null) {
+            flowContext.radiologyReportReleased = true;
         }
         System.out.println("      Verified Radiology Report RELEASED in Released Reports Q for UHID: " + uhid);
     }

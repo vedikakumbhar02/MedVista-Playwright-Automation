@@ -21,7 +21,7 @@ import com.op_flow_medication_orders_utkal_dev.AuthHelper;
  */
 public class LabConsultationOrdersPage {
 
-    public String createAndSubmitLabOrder(Page page, String uhid, LabOrdersDataset dataset, OpFlowContext OpFlowContext) {
+    public String createAndSubmitLabOrder(Page page, String uhid, LabOrdersDataset dataset, OpFlowContext flowContext) {
         LabOrdersDataset cfg = dataset != null ? dataset : OpFlowDatasets.getActiveDataset().labOrders();
         AuthHelper.openModuleFromHome(page, "Outpatient Consultation");
         page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Doctor Consultation Queue")).click();
@@ -179,9 +179,9 @@ public class LabConsultationOrdersPage {
             page.waitForTimeout(2_000);
         }
 
-        if (OpFlowContext != null) {
-            OpFlowContext.labOrderName = selectedLabTest;
-            OpFlowContext.labOrdered = true;
+        if (flowContext != null) {
+            flowContext.labOrderName = selectedLabTest;
+            flowContext.labOrdered = true;
         }
         System.out.println("      Submitted Lab Order: " + selectedLabTest + " for UHID: " + uhid);
         return selectedLabTest;

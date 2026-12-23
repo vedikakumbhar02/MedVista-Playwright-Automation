@@ -3,6 +3,7 @@ package com.op_flow_lab_orders_utkal_dev;
 import com.medvista.qa.opflow.OpFlowContext;
 import com.medvista.qa.opflow.OpFlowDatasets;
 import com.medvista.qa.opflow.OpFlowDatasets.LabOrdersDataset;
+import com.medvista.qa.opflow.OpFlowUiFallbacks;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.TimeoutError;
@@ -18,16 +19,18 @@ public class SampleCollectionPage {
 
     private static final Pattern SAMPLE_NO_PATTERN = Pattern.compile("\\b(SN\\d+)\\b");
 
-    public String collectAndDispatchSample(Page page, String uhid, LabOrdersDataset dataset, OpFlowContext OpFlowContext) {
+    public String collectAndDispatchSample(Page page, String uhid, LabOrdersDataset dataset, OpFlowContext flowContext) {
         LabOrdersDataset cfg = dataset != null ? dataset : OpFlowDatasets.getActiveDataset().labOrders();
         AuthHelper.openModuleFromHome(page, "Sample Collection");
         page.waitForTimeout(2_000);
 
         // 1. Sample Collection Queue -> Search UHID -> Select -> Collect Sample For Selected Tests -> Mark As Sample Collected
-        if (OpFlowContext == null || !OpFlowContext.sampleCollected) {
+        if (flowContext == null || !flowContext.sampleCollected) {
             Locator searchInput = page.locator("input[placeholder='Search Patient']").first();
             searchInput.waitFor();
+            searchInput.click();
             searchInput.fill(uhid);
+            searchInput.press("Enter");
             Locator searchBtn = page.locator("button:has-text('Search')").first();
             if (searchBtn.count() > 0 && searchBtn.isVisible()) {
                 searchBtn.click();
@@ -43,6 +46,8 @@ public class SampleCollectionPage {
                 try {
                     scRow.waitFor(new Locator.WaitForOptions().setTimeout(8_000));
                 } catch (TimeoutError ignored) {
+                    searchInput.fill(uhid);
+                    searchInput.press("Enter");
                     if (searchBtn.count() > 0 && searchBtn.isVisible()) {
                         searchBtn.click();
                     }
@@ -54,7 +59,9 @@ public class SampleCollectionPage {
             page.locator("table tbody tr").first().waitFor();
             page.waitForTimeout(800);
 
-            Locator collectSelectedBtn = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Collect Sample For Selected Tests"));
+            Locator collectSelectedBtn = page.getByRole(AriaRole.BUTTON,
+                    new Page.GetByRoleOptions().setName(Pattern.compile("Collect Sample For Selected Tests|Collect \\d+ Group", Pattern.CASE_INSENSITIVE)))
+                    .first();
             collectSelectedBtn.waitFor();
             collectSelectedBtn.click();
 
@@ -65,23 +72,23 @@ public class SampleCollectionPage {
             }
             page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Mark As Sample Collected")).click();
             page.waitForURL(u -> u.contains("/phlebotomy/sample-collection"));
-            if (OpFlowContext != null) {
-                OpFlowContext.sampleCollected = true;
+            if (flowContext != null) {
+                flowContext.sampleCollected = true;
             }
             System.out.println("      Sample collected for UHID: " + uhid);
         }
 
         // 2. Sample Collection Report -> capture generated Sample Number (SN...)
-        String sampleNo = (OpFlowContext != null && OpFlowContext.sampleNumber != null && !OpFlowContext.sampleNumber.isBlank())
-                ? OpFlowContext.sampleNumber
+        String sampleNo = (flowContext != null && flowContext.sampleNumber != null && !flowContext.sampleNumber.isBlank())
+                ? flowContext.sampleNumber
                 : captureSampleNumber(page, uhid);
-        if (OpFlowContext != null) {
-            OpFlowContext.sampleNumber = sampleNo;
+        if (flowContext != null) {
+            flowContext.sampleNumber = sampleNo;
         }
         System.out.println("      Captured Sample Number: " + sampleNo);
 
         // 3. Sample Dispatch Queue -> Add Sample -> Now -> Dispatch Sample(s)
-        if (OpFlowContext == null || !OpFlowContext.sampleDispatched) {
+        if (flowContext == null || !flowContext.sampleDispatched) {
             page.locator("a[href='#/phlebotomy/ext-dispatch-q']").first().click();
             page.mouse().move(800, 300);
             Locator barcodeInput = page.locator("input[placeholder='Barcode / Sample ID']").first();
@@ -91,10 +98,20 @@ public class SampleCollectionPage {
 
             page.getByRole(AriaRole.ROW, new Page.GetByRoleOptions().setName(Pattern.compile(sampleNo))).first().waitFor();
             page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Now")).click();
-            page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Dispatch Sample(s)")).click();
-            page.waitForTimeout(2_000);
-            if (OpFlowContext != null) {
-                OpFlowContext.sampleDispatched = true;
+            Locator dispatchBtn = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Dispatch Sample(s)"));
+            if (dispatchBtn.isDisabled()) {
+                Locator dispatchToDropdown = page.locator("p-dropdown")
+                        .filter(new Locator.FilterOptions().setHasText(Pattern.compile("Dispatch To", Pattern.CASE_INSENSITIVE)))
+                        .first();
+                if (dispatchToDropdown.count() > 0 && dispatchToDropdown.isVisible()) {
+                    OpFlowUiFallbacks.selectDropdownWithFallback(page, dispatchToDropdown, "", "Dispatch To");
+                    page.waitForTimeout(400);
+                }
+            }
+            OpFlowUiFallbacks.clickAndWaitForApi(page, dispatchBtn, "/phlebotomy/", 15_000);
+            page.waitForTimeout(1_000);
+            if (flowContext != null) {
+                flowContext.sampleDispatched = true;
             }
             System.out.println("      Dispatched Sample: " + sampleNo);
         }

@@ -3,6 +3,7 @@ package com.op_flow_direct_visit_utkal_dev;
 import com.medvista.qa.opflow.OpFlowConfig;
 import com.medvista.qa.opflow.OpFlowContext;
 import com.medvista.qa.opflow.OpFlowNetworkInspector;
+import com.medvista.qa.opflow.OpFlowMasterDataResolver;
 import com.medvista.qa.opflow.OpFlowDatasets;
 import com.medvista.qa.opflow.OpFlowDatasets.DirectVisitDataset;
 import com.medvista.qa.opflow.OpFlowDatasets.ExecutionConfig;
@@ -109,14 +110,14 @@ public class OpFlowDirectVisit {
             context.setDefaultTimeout(execCfg.timeoutMs());
             context.setDefaultNavigationTimeout(execCfg.navigationTimeoutMs());
 
-            OpFlowContext OpFlowContext = new OpFlowContext();
-            OpFlowContext.datasetName = dataset.name();
-            OpFlowContext.patientFirstName = patient.firstName;
-            OpFlowContext.patientFullName = patient.firstName + " " + patient.lastName;
-            report.setFlowContext(OpFlowContext);
+            OpFlowContext flowContext = new OpFlowContext();
+            flowContext.datasetName = dataset.name();
+            flowContext.patientFirstName = patient.firstName;
+            flowContext.patientFullName = patient.firstName + " " + patient.lastName;
+            report.setFlowContext(flowContext);
 
-            OpFlowNetworkInspector OpFlowNetworkInspector = new OpFlowNetworkInspector(OpFlowContext);
-            OpFlowNetworkInspector.attachToContext(context);
+            OpFlowNetworkInspector networkInspector = new OpFlowNetworkInspector(flowContext);
+            networkInspector.attachToContext(context);
             Page page = context.newPage();
             page.setDefaultTimeout(execCfg.timeoutMs());
             page.setDefaultNavigationTimeout(execCfg.navigationTimeoutMs());
@@ -132,12 +133,12 @@ public class OpFlowDirectVisit {
 
                 System.out.println("[2/8] Express Patient Registration...");
                 String uhid = supplyStepWithRecovery(page, report, "Patient Registration", () -> {
-                    if (OpFlowContext.patientRegistered && OpFlowContext.mriNumber != null) {
-                        return OpFlowContext.mriNumber;
+                    if (flowContext.patientRegistered && flowContext.mriNumber != null) {
+                        return flowContext.mriNumber;
                     }
                     return registrationPage.registerPatient(page, patient);
                 }, () -> goBackToHome(page));
-                OpFlowContext.recordPatient(uhid, OpFlowContext.patientId);
+                flowContext.recordPatient(uhid, flowContext.patientId);
                 report.setPatientUhid(uhid);
                 System.out.println("      Registered Patient UHID: " + uhid);
 
@@ -145,10 +146,10 @@ public class OpFlowDirectVisit {
                         + "), Mark Arrive & Registration Fee...");
                 String dvSummary = supplyStepWithRecovery(page, report,
                         "Direct Visit & Mark Arrive Registration Payment", () -> {
-                            if (OpFlowContext.patientArrived && OpFlowContext.appointmentDetails != null) {
-                                return OpFlowContext.appointmentDetails;
+                            if (flowContext.patientArrived && flowContext.appointmentDetails != null) {
+                                return flowContext.appointmentDetails;
                             }
-                            return directVisitPage.createDirectVisitAndMarkArrive(page, uhid, dvCfg, OpFlowContext);
+                            return directVisitPage.createDirectVisitAndMarkArrive(page, uhid, dvCfg, flowContext);
                         }, () -> goBackToHome(page));
                 report.setAppointmentDetails(dvSummary);
 
@@ -156,15 +157,15 @@ public class OpFlowDirectVisit {
                         "[4/8] Logging in as " + akashUser + " & placing Lab + Medication + Radiology Orders...");
                 MultiOrderResult orders = supplyStepWithRecovery(page, report,
                         "Doctor Akash Consultation (Lab + Med + Radiology Orders)", () -> {
-                            if (OpFlowContext.labOrdered && OpFlowContext.medicationOrdered
-                                    && OpFlowContext.radiologyOrdered) {
-                                return new MultiOrderResult(OpFlowContext.labOrderName, OpFlowContext.selectedMedication,
-                                        OpFlowContext.radiologyOrderName);
+                            if (flowContext.labOrdered && flowContext.medicationOrdered
+                                    && flowContext.radiologyOrdered) {
+                                return new MultiOrderResult(flowContext.labOrderName, flowContext.selectedMedication,
+                                        flowContext.radiologyOrderName);
                             }
                             AuthHelper.navigateToLoginPage(page, baseUrl);
                             loginWithRetry(page, baseUrl, akashUser, akashPass);
                             return multiOrderPage.placeAllConsultationOrders(page, uhid, dataset, excludedMeds,
-                                    OpFlowContext);
+                                    flowContext);
                         }, () -> goBackToHome(page));
                 report.addOrder("LAB: " + orders.labOrder());
                 report.addOrder("MED: " + orders.medicationOrder());
@@ -172,31 +173,32 @@ public class OpFlowDirectVisit {
 
                 System.out.println("[5/8] Switching to Admin & billing Lab + Radiology Orders in FDM...");
                 runStepWithRecovery(page, report, "Admin Login & FDM Order Billing", () -> {
-                    if (OpFlowContext.fdmBilled) {
+                    if (flowContext.fdmBilled) {
                         return;
                     }
                     AuthHelper.navigateToLoginPage(page, baseUrl);
                     loginWithRetry(page, baseUrl, adminUser, adminPass);
-                    fdmLabBillingPage.billOrderedLabTests(page, uhid, OpFlowContext);
+                    fdmLabBillingPage.billOrderedLabTests(page, uhid, flowContext);
                 }, () -> goBackToHome(page));
                 report.setBillingStatus("Lab + Radiology Billed in FDM");
 
                 System.out.println("[6/8] Step 1 (Admin) — OP Pharmacy Screening & Dispensing...");
                 runStepWithRecovery(page, report, "OP Pharmacy Screening & Dispensing", () -> {
-                    if (OpFlowContext.pharmacyBilled) {
+                    if (flowContext.pharmacyBilled) {
                         return;
                     }
+                    OpFlowMasterDataResolver.discoverActivePharmacyShift(page, adminUser, flowContext);
                     String shiftDetails = pharmacyPage.openPharmacyAndStartShift(page, adminPass, dataset.pharmacy());
                     PharmacyPage.ScreeningOutcome outcome = pharmacyPage.dispenseAndBillPrescriptionWithOutcome(page,
-                            uhid, OpFlowContext);
+                            uhid, flowContext);
                     report.setPharmacyShiftDetails(shiftDetails + " (" + outcome + ")");
                     if (outcome == PharmacyPage.ScreeningOutcome.DISPENSED) {
                         report.setBillingStatus("Pharmacy + FDM Billed");
                     } else if (outcome == PharmacyPage.ScreeningOutcome.ALL_MEDS_RED) {
-                        OpFlowContext.applicationDefects.add("Selected medication '" + orders.medicationOrder()
+                        flowContext.applicationDefects.add("Selected medication '" + orders.medicationOrder()
                                 + "' had no available stock (red) in OP PHARMACY.");
                     } else {
-                        OpFlowContext.applicationDefects
+                        flowContext.applicationDefects
                                 .add("Patient " + uhid + " ePrescription was not listed in OP PHARMACY Screening.");
                     }
                 }, () -> goBackToHome(page));
@@ -204,34 +206,35 @@ public class OpFlowDirectVisit {
                 System.out.println(
                         "[7/8] Step 2 (Admin) — Lab Flow (Sample Collection -> Receipt -> Resulting -> Release)...");
                 String sampleNo = supplyStepWithRecovery(page, report, "Lab Sample Collection & Dispatch", () -> {
-                    if (OpFlowContext.sampleCollected && OpFlowContext.sampleDispatched
-                            && OpFlowContext.sampleNumber != null) {
-                        return OpFlowContext.sampleNumber;
+                    if (flowContext.sampleCollected && flowContext.sampleDispatched
+                            && flowContext.sampleNumber != null) {
+                        return flowContext.sampleNumber;
                     }
                     goBackToHome(page);
-                    return sampleCollectionPage.collectAndDispatchSample(page, uhid, dataset.labOrders(), OpFlowContext);
+                    return sampleCollectionPage.collectAndDispatchSample(page, uhid, dataset.labOrders(), flowContext);
                 }, () -> goBackToHome(page));
 
                 runStepWithRecovery(page, report, "Lab Sample Receipt, Resulting & Release", () -> {
-                    if (OpFlowContext.labResultReleased) {
+                    if (flowContext.labResultReleased) {
                         return;
                     }
                     goBackToHome(page);
-                    labResultingPage.receiveResultAndRelease(page, uhid, sampleNo, dataset.labOrders(), OpFlowContext);
+                    labResultingPage.receiveResultAndRelease(page, uhid, sampleNo, dataset.labOrders(), flowContext);
                 }, () -> goBackToHome(page));
 
                 System.out.println(
                         "[8/8] Step 3 (Admin) — Radiology Flow (RIS Conduct -> Reporting -> Release -> Verified)...");
                 runStepWithRecovery(page, report, "RIS Exam Conduct & Report Release", () -> {
-                    if (!OpFlowContext.radiologyConducted) {
+                    if (!flowContext.radiologyConducted) {
                         goBackToHome(page);
-                        risPage.conductRadiologyExam(page, uhid, dataset.radiologyOrders(), OpFlowContext);
+                        risPage.conductRadiologyExam(page, uhid, dataset.radiologyOrders(), flowContext);
                     }
-                    if (!OpFlowContext.radiologyReportReleased) {
-                        risPage.reportAndReleaseRadiology(page, uhid, dataset.radiologyOrders(), OpFlowContext);
+                    if (!flowContext.radiologyReportReleased) {
+                        risPage.reportAndReleaseRadiology(page, uhid, dataset.radiologyOrders(), flowContext);
                     }
                 }, () -> goBackToHome(page));
 
+                OpFlowMasterDataResolver.assertFlowIntegrity(flowContext, networkInspector, true, true);
                 System.out.println("OP Flow Direct Visit Completed Successfully for UHID: " + uhid
                         + " | Sample: " + sampleNo
                         + " | Med: " + orders.medicationOrder()
@@ -241,9 +244,9 @@ public class OpFlowDirectVisit {
                 report.setFailure(ex.getMessage(), screenshot);
                 throw ex;
             } finally {
-                OpFlowNetworkInspector.exportSanitizedReport();
-                OpFlowContext.persistStateSnapshot();
-                String apiSummary = OpFlowNetworkInspector.getStatusSummaryLine();
+                networkInspector.exportSanitizedReport();
+                flowContext.persistStateSnapshot();
+                String apiSummary = networkInspector.getStatusSummaryLine();
                 report.setApiSummary(apiSummary);
                 System.out.println("API Traffic Summary: " + apiSummary);
                 report.writeHtmlReport();
@@ -325,7 +328,7 @@ public class OpFlowDirectVisit {
     private static String captureFailureScreenshot(Page page) {
         try {
             String dirCfg = OpFlowConfig.get("reports.dir");
-            Path dir = Paths.get(dirCfg.isEmpty() ? "target/opflow-reports" : dirCfg, "screenshots");
+            Path dir = Paths.get(dirCfg.isEmpty() ? "reports" : dirCfg, "screenshots");
             Files.createDirectories(dir);
             String ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
             Path file = dir.resolve("failure-" + ts + ".png");

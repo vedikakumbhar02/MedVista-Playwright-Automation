@@ -459,8 +459,9 @@ public final class OpFlowDatasets {
     public static OpFlowTestDataFactory.PatientProfile generateSyntheticPatient() {
         JsonNode root = loadRoot();
         JsonNode defaults = root.path("syntheticPatientDefaults");
-        String title = resolveOverride("patient.title", "MEDVISTA_OPFLOW_PATIENT_TITLE", getString(defaults, "title", "Mr."));
         String gender = resolveOverride("patient.gender", "MEDVISTA_OPFLOW_PATIENT_GENDER", getString(defaults, "gender", "Male"));
+        String defaultTitle = "Female".equalsIgnoreCase(gender.trim()) ? "Mrs." : getString(defaults, "title", "Mr.");
+        String title = resolveOverride("patient.title", "MEDVISTA_OPFLOW_PATIENT_TITLE", defaultTitle);
         int minAge = OpFlowConfig.hasExplicitOverride("patient.minAge")
                 ? OpFlowConfig.getInt("patient.minAge", getInt(defaults, "minAge", 20))
                 : getInt(defaults, "minAge", 20);

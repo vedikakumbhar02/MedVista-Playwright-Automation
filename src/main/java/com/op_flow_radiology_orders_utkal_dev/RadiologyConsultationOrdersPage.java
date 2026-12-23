@@ -25,7 +25,7 @@ public class RadiologyConsultationOrdersPage {
             Page page,
             String uhid,
             RadiologyOrdersDataset dataset,
-            OpFlowContext OpFlowContext) {
+            OpFlowContext flowContext) {
         RadiologyOrdersDataset cfg = dataset != null ? dataset : OpFlowDatasets.getActiveDataset().radiologyOrders();
         AuthHelper.openModuleFromHome(page, "Outpatient Consultation");
         page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Doctor Consultation Queue")).click();
@@ -175,9 +175,9 @@ public class RadiologyConsultationOrdersPage {
             page.waitForTimeout(2_000);
         }
 
-        if (OpFlowContext != null) {
-            OpFlowContext.radiologyOrderName = selectedRadOrder;
-            OpFlowContext.radiologyOrdered = true;
+        if (flowContext != null) {
+            flowContext.radiologyOrderName = selectedRadOrder;
+            flowContext.radiologyOrdered = true;
         }
         System.out.println("      Submitted Radiology Order: " + selectedRadOrder + " for UHID: " + uhid);
         return selectedRadOrder;

@@ -74,8 +74,7 @@ public class PatientRegistrationPage {
         Locator firstNameInput = page.getByRole(AriaRole.TEXTBOX, new Page.GetByRoleOptions().setName("Enter First Name"));
         firstNameInput.waitFor();
 
-        page.locator(".p-dropdown-trigger").first().click();
-        page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(patient.title)).click();
+        OpFlowUiFallbacks.selectDropdownWithFallback(page, page.locator(".p-dropdown-trigger").first(), patient.title, "Salutation");
 
         firstNameInput.fill(patient.firstName);
         page.getByRole(AriaRole.TEXTBOX, new Page.GetByRoleOptions().setName("Enter Last Name")).fill(patient.lastName);

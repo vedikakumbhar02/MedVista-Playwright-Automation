@@ -30,12 +30,24 @@ public class MultiOrderConsultationPage {
         private final String labOrder;
         private final String medicationOrder;
         private final String radiologyOrder;
+
         public MultiOrderResult(String labOrder, String medicationOrder, String radiologyOrder) {
-            this.labOrder = labOrder; this.medicationOrder = medicationOrder; this.radiologyOrder = radiologyOrder;
+            this.labOrder = labOrder;
+            this.medicationOrder = medicationOrder;
+            this.radiologyOrder = radiologyOrder;
         }
-        public String labOrder() { return labOrder; }
-        public String medicationOrder() { return medicationOrder; }
-        public String radiologyOrder() { return radiologyOrder; }
+
+        public String labOrder() {
+            return labOrder;
+        }
+
+        public String medicationOrder() {
+            return medicationOrder;
+        }
+
+        public String radiologyOrder() {
+            return radiologyOrder;
+        }
     }
 
     public MultiOrderResult placeAllConsultationOrders(
@@ -43,7 +55,7 @@ public class MultiOrderConsultationPage {
             String uhid,
             OpFlowDataset dataset,
             Set<String> excludedMeds,
-            OpFlowContext OpFlowContext) {
+            OpFlowContext flowContext) {
         AuthHelper.openModuleFromHome(page, "Outpatient Consultation");
         page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Doctor Consultation Queue")).click();
 
@@ -70,23 +82,23 @@ public class MultiOrderConsultationPage {
 
         // 1. Add Lab Order (#PLAN_LO)
         String labOrder = addLabOrder(page, dataset.labOrders());
-        if (OpFlowContext != null) {
-            OpFlowContext.labOrderName = labOrder;
-            OpFlowContext.labOrdered = true;
+        if (flowContext != null) {
+            flowContext.labOrderName = labOrder;
+            flowContext.labOrdered = true;
         }
 
         // 2. Add Medication Order (#PLAN_MO)
         String medOrder = addMedicationOrder(page, dataset.consultation(), excludedMeds);
-        if (OpFlowContext != null) {
-            OpFlowContext.selectedMedication = medOrder;
-            OpFlowContext.medicationOrdered = true;
+        if (flowContext != null) {
+            flowContext.selectedMedication = medOrder;
+            flowContext.medicationOrdered = true;
         }
 
         // 3. Add Radiology Order (#PLAN_RO)
         String radOrder = addRadiologyOrder(page, dataset.radiologyOrders());
-        if (OpFlowContext != null) {
-            OpFlowContext.radiologyOrderName = radOrder;
-            OpFlowContext.radiologyOrdered = true;
+        if (flowContext != null) {
+            flowContext.radiologyOrderName = radOrder;
+            flowContext.radiologyOrdered = true;
         }
 
         // 4. Submit all orders via Order Basket -> Mark To Bill -> Continue -> Yes
@@ -246,6 +258,7 @@ public class MultiOrderConsultationPage {
 
         page.getByRole(AriaRole.COMBOBOX, new Page.GetByRoleOptions().setName("Select Frequency")).click();
         OpFlowUiFallbacks.selectVisibleOptionWithFallback(page, cfg.frequency(), "Medication Frequency");
+        page.waitForTimeout(300);
         OpFlowUiFallbacks.selectVisibleOptionWithFallback(page, cfg.priority(), "Medication Priority");
 
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(Pattern.compile("SaveExit"))).click();

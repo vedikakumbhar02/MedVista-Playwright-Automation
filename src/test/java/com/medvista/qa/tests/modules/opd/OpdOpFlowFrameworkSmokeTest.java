@@ -53,5 +53,9 @@ public class OpdOpFlowFrameworkSmokeTest extends TestNgBaseTest {
         String masked = OpFlowNetworkInspector.sanitizeBody(
                 "{\"password\":\"sample-secret\",\"access_token\":\"abc\",\"patientName\":\"Test Patient\"}");
         assertThat(masked).doesNotContain("sample-secret").doesNotContain("Test Patient");
+
+        ctx.sampleNumber = "SN9999";
+        ctx.radiologyReportReleased = true;
+        com.medvista.qa.opflow.OpFlowMasterDataResolver.assertFlowIntegrity(ctx, new OpFlowNetworkInspector(ctx), true, true);
     }
 }

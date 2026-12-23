@@ -12,7 +12,9 @@ import com.microsoft.playwright.Page;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * Layer 3 (Live Master-Data Discovery) for OP Flow workflows.
@@ -110,5 +112,40 @@ public final class OpFlowMasterDataResolver {
             LOG.debug("Live pharmacy counter discovery skipped: {}", e.getMessage());
         }
         return preferredCounter;
+    }
+
+    public static void assertZeroServerErrors(OpFlowNetworkInspector inspector) {
+        if (inspector == null) {
+            return;
+        }
+        List<OpFlowNetworkInspector.ApiExchange> fiveXx = inspector.getExchanges().stream()
+                .filter(e -> e.status >= 500)
+                .collect(Collectors.toList());
+        if (!fiveXx.isEmpty()) {
+            String details = fiveXx.stream()
+                    .map(e -> e.method + " " + e.url + " -> HTTP " + e.status)
+                    .collect(Collectors.joining(" | "));
+            throw new IllegalStateException("Detected HTTP 5xx server failure(s): " + details);
+        }
+    }
+
+    public static void assertFlowIntegrity(
+            OpFlowContext flowContext,
+            OpFlowNetworkInspector inspector,
+            boolean requireSample,
+            boolean requireRadiology) {
+        assertZeroServerErrors(inspector);
+        if (flowContext == null) {
+            return;
+        }
+        if (!flowContext.patientRegistered || flowContext.mriNumber == null || flowContext.mriNumber.trim().isEmpty()) {
+            throw new IllegalStateException("Flow integrity assertion failed: missing registered patient UHID/MRI.");
+        }
+        if (requireSample && (flowContext.sampleNumber == null || flowContext.sampleNumber.trim().isEmpty())) {
+            throw new IllegalStateException("Flow integrity assertion failed: missing collected Lab sampleNumber.");
+        }
+        if (requireRadiology && !flowContext.radiologyReportReleased) {
+            throw new IllegalStateException("Flow integrity assertion failed: Radiology report release was not confirmed.");
+        }
     }
 }

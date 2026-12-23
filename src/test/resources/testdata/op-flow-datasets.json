@@ -59,7 +59,7 @@
       "labOrders": {
         "preferredTest": "",
         "testQueries": ["LFT", "TSH", "RFT", "HAEMOGLOBIN", "ALBUMIN", "AMYLASE", "BILIRUBIN", "POTASSIUM", "ESR", "CBC"],
-        "excludedTestCodes": ["UHLBHE089", "UHLBHE087", "UHLBHE044", "UHLBHP", "UHLBMI", "UHLBCT", "UHLBMO"],
+        "excludedTestCodes": ["UHLBHE089", "UHLBHE087", "UHLBHE044", "UHLBHP", "UHLBMI", "UHLBCT", "UHLBMO", "UHLBBC260"],
         "excludedKeywords": ["TC DC", "TC &ESR", "DC&ESR"],
         "priority": "Routine",
         "collectionRemark": "Automated OP Lab Flow sample collected",
@@ -135,7 +135,7 @@
       "labOrders": {
         "preferredTest": "",
         "testQueries": ["LFT", "TSH", "RFT", "HAEMOGLOBIN", "ALBUMIN", "AMYLASE", "BILIRUBIN", "POTASSIUM", "ESR", "CBC"],
-        "excludedTestCodes": ["UHLBHE089", "UHLBHE087", "UHLBHE044", "UHLBHP", "UHLBMI", "UHLBCT", "UHLBMO"],
+        "excludedTestCodes": ["UHLBHE089", "UHLBHE087", "UHLBHE044", "UHLBHP", "UHLBMI", "UHLBCT", "UHLBMO", "UHLBBC260"],
         "excludedKeywords": ["TC DC", "TC &ESR", "DC&ESR"],
         "priority": "Routine",
         "collectionRemark": "Automated OP Lab Flow sample collected",

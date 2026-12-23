@@ -3,7 +3,6 @@ package com.op_flow_medication_orders_utkal_dev;
 import com.medvista.qa.opflow.OpFlowContext;
 import com.medvista.qa.opflow.OpFlowDatasets;
 import com.medvista.qa.opflow.OpFlowDatasets.PharmacyDataset;
-import com.medvista.qa.opflow.OpFlowMasterDataResolver;
 import com.medvista.qa.opflow.OpFlowUiFallbacks;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -99,11 +98,16 @@ public class PharmacyPage {
                 page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("All ePrescriptions")).click();
                 return counterName + " (Verified Active)";
             }
-            // Click "Shift" button in the Action column of the active IP shift row
-            Locator shiftActionBtn = activeShiftRow.getByRole(AriaRole.BUTTON,
-                    new Locator.GetByRoleOptions().setName(Pattern.compile("Shift", Pattern.CASE_INSENSITIVE))).first();
-            shiftActionBtn.click();
-            page.getByRole(AriaRole.MENUITEM, new Page.GetByRoleOptions().setName("End Shift")).locator("a").click();
+            // Click split-button dropdown chevron in Action column to open "End Shift" menu
+            Locator shiftMenuToggle = activeShiftRow.locator(
+                    "button.p-splitbutton-menubutton, button:has(.pi-chevron-down), button:has(.pi-angle-down)").last();
+            if (shiftMenuToggle.count() == 0 || !shiftMenuToggle.isVisible()) {
+                shiftMenuToggle = activeShiftRow.getByRole(AriaRole.BUTTON).last();
+            }
+            shiftMenuToggle.click();
+            Locator endShiftItem = page.locator("[role='menuitem']:has-text('End Shift'), a:has-text('End Shift')").first();
+            endShiftItem.waitFor(new Locator.WaitForOptions().setTimeout(8_000));
+            endShiftItem.click();
             page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("End").setExact(true)).click();
             page.waitForTimeout(1_000);
             for (int i = 0; i < 2; i++) {
@@ -126,7 +130,9 @@ public class PharmacyPage {
         String resolvedCounter = OpFlowUiFallbacks.selectDropdownWithFallback(
                 page, startShiftDialog.locator("p-dropdown").first(), counterName, "Pharmacy Counter");
         startShiftDialog.locator("input[role='spinbutton']").first().fill(openingBalance);
-        startShiftDialog.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Start").setExact(true)).click();
+        OpFlowUiFallbacks.clickAndWaitForApi(page,
+                startShiftDialog.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Start").setExact(true)),
+                "/start/shift", 15_000);
         startShiftDialog.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
 
         page.locator("a").filter(new Locator.FilterOptions().setHasText("Screening")).click();
@@ -148,20 +154,20 @@ public class PharmacyPage {
         return dispenseAndBillPrescription(page, uhid, null);
     }
 
-    public boolean dispenseAndBillPrescription(Page page, String uhid, OpFlowContext OpFlowContext) {
-        return dispenseAndBillPrescriptionWithOutcome(page, uhid, OpFlowContext) == ScreeningOutcome.DISPENSED;
+    public boolean dispenseAndBillPrescription(Page page, String uhid, OpFlowContext flowContext) {
+        return dispenseAndBillPrescriptionWithOutcome(page, uhid, flowContext) == ScreeningOutcome.DISPENSED;
     }
 
-    public ScreeningOutcome dispenseAndBillPrescriptionWithOutcome(Page page, String uhid, OpFlowContext OpFlowContext) {
+    public ScreeningOutcome dispenseAndBillPrescriptionWithOutcome(Page page, String uhid, OpFlowContext flowContext) {
         System.out.println("      Waiting for UHID " + uhid + " to appear on Pharmacy Screening screen...");
         Locator patientRow = page.getByRole(AriaRole.ROW, new Page.GetByRoleOptions().setName(Pattern.compile(uhid))).first();
         Locator refreshBtn = page.locator("button:has(.pi-refresh), button[aria-label*='Refresh' i]").first();
         Locator searchBox = page.locator("input[placeholder*='Search Patient Name' i]").first();
-        String patientSearchName = (OpFlowContext != null && OpFlowContext.patientFirstName != null && !OpFlowContext.patientFirstName.isBlank())
-                ? OpFlowContext.patientFirstName
+        String patientSearchName = (flowContext != null && flowContext.patientFirstName != null && !flowContext.patientFirstName.isBlank())
+                ? flowContext.patientFirstName
                 : "";
-        String patientFullName = (OpFlowContext != null && OpFlowContext.patientFullName != null && !OpFlowContext.patientFullName.isBlank())
-                ? OpFlowContext.patientFullName
+        String patientFullName = (flowContext != null && flowContext.patientFullName != null && !flowContext.patientFullName.isBlank())
+                ? flowContext.patientFullName
                 : "";
 
         try {
@@ -284,9 +290,9 @@ public class PharmacyPage {
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Proceed To Billing")).click();
         page.waitForTimeout(2_000);
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Commit & Print")).click();
-        page.waitForTimeout(2_000);
-        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Yes")).click();
-        page.waitForTimeout(2_000);
+        page.waitForTimeout(1_000);
+        OpFlowUiFallbacks.clickAndWaitForApi(page, page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Yes")), "pharmacy/counter/payment", 15_000);
+        page.waitForTimeout(1_000);
 
         AuthHelper.closePopupTabs(page);
         page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("MedVista")).click();

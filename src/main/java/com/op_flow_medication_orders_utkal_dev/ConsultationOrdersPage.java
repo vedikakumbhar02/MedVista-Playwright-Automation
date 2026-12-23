@@ -117,6 +117,7 @@ public class ConsultationOrdersPage {
 
         page.getByRole(AriaRole.COMBOBOX, new Page.GetByRoleOptions().setName("Select Frequency")).click();
         OpFlowUiFallbacks.selectVisibleOptionWithFallback(page, dataset.frequency(), "Medication Frequency");
+        page.waitForTimeout(300);
         OpFlowUiFallbacks.selectVisibleOptionWithFallback(page, dataset.priority(), "Medication Priority");
 
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(Pattern.compile("SaveExit"))).click();

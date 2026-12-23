@@ -1,6 +1,7 @@
 package com.op_flow_lab_orders_utkal_dev;
 
 import com.medvista.qa.opflow.OpFlowContext;
+import com.medvista.qa.opflow.OpFlowUiFallbacks;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.TimeoutError;
@@ -14,7 +15,7 @@ import com.op_flow_medication_orders_utkal_dev.AuthHelper;
  */
 public class FdmLabBillingPage {
 
-    public void billOrderedLabTests(Page page, String uhid, OpFlowContext OpFlowContext) {
+    public void billOrderedLabTests(Page page, String uhid, OpFlowContext flowContext) {
         Locator appointmentMenu = page.locator("a").filter(new Locator.FilterOptions().setHasText(Pattern.compile("^Appointment$"))).first();
         if (!appointmentMenu.isVisible()) {
             AuthHelper.openModuleFromHome(page, "Front Desk Management");
@@ -109,13 +110,13 @@ public class FdmLabBillingPage {
         commitBtn.click();
         Locator yesBtn = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Yes"));
         yesBtn.waitFor();
-        yesBtn.click();
-        page.waitForTimeout(2_500);
+        OpFlowUiFallbacks.clickAndWaitForApi(page, yesBtn, "/confirm/payment", 15_000);
+        page.waitForTimeout(1_000);
 
         AuthHelper.closePopupTabs(page);
         AuthHelper.dismissModalOverlay(page);
-        if (OpFlowContext != null) {
-            OpFlowContext.fdmBilled = true;
+        if (flowContext != null) {
+            flowContext.fdmBilled = true;
         }
         System.out.println("      Lab Order billed and committed in FDM for UHID: " + uhid);
     }

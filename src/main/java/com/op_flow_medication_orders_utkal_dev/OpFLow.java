@@ -1,9 +1,11 @@
 package com.op_flow_medication_orders_utkal_dev;
 
+import com.medvista.qa.opflow.OpFlowReportGenerator;
+
 import com.medvista.qa.opflow.OpFlowConfig;
 import com.medvista.qa.opflow.OpFlowContext;
 import com.medvista.qa.opflow.OpFlowNetworkInspector;
-import com.medvista.qa.opflow.OpFlowReportGenerator;
+import com.medvista.qa.opflow.OpFlowMasterDataResolver;
 import com.medvista.qa.opflow.OpFlowDatasets;
 import com.medvista.qa.opflow.OpFlowDatasets.ExecutionConfig;
 import com.medvista.qa.opflow.OpFlowDatasets.OpFlowDataset;
@@ -70,14 +72,14 @@ public class OpFLow {
                 ctxOpts.setViewportSize(1920, 1080);
             }
             BrowserContext context = browser.newContext(ctxOpts);
-            OpFlowContext OpFlowContext = new OpFlowContext();
-            OpFlowContext.datasetName = dataset.name();
-            OpFlowContext.patientFirstName = patient.firstName;
-            OpFlowContext.patientFullName = patient.firstName + " " + patient.lastName;
-            report.setFlowContext(OpFlowContext);
+            OpFlowContext flowContext = new OpFlowContext();
+            flowContext.datasetName = dataset.name();
+            flowContext.patientFirstName = patient.firstName;
+            flowContext.patientFullName = patient.firstName + " " + patient.lastName;
+            report.setFlowContext(flowContext);
 
-            OpFlowNetworkInspector OpFlowNetworkInspector = new OpFlowNetworkInspector(OpFlowContext);
-            OpFlowNetworkInspector.attachToContext(context);
+            OpFlowNetworkInspector networkInspector = new OpFlowNetworkInspector(flowContext);
+            networkInspector.attachToContext(context);
             Page page = context.newPage();
             page.setDefaultTimeout(execCfg.timeoutMs());
             page.setDefaultNavigationTimeout(execCfg.navigationTimeoutMs());
@@ -96,7 +98,7 @@ public class OpFLow {
                 String uhid = supplyStepWithRecovery(page, report, "Patient Registration",
                         () -> registrationPage.registerPatient(page, patient),
                         () -> goBackToHome(page));
-                OpFlowContext.recordPatient(uhid, OpFlowContext.patientId);
+                flowContext.recordPatient(uhid, flowContext.patientId);
                 report.setPatientUhid(uhid);
                 System.out.println("      Registered Patient UHID: " + uhid);
 
@@ -135,10 +137,11 @@ public class OpFLow {
                                 System.out.println("[5/6] Switching to Admin for OP Pharmacy flow...");
                                 AuthHelper.navigateToLoginPage(page, baseUrl);
                                 loginWithRetry(page, baseUrl, adminUser, adminPass);
+                                OpFlowMasterDataResolver.discoverActivePharmacyShift(page, adminUser, flowContext);
                                 String shiftDetails = pharmacyPage.openPharmacyAndStartShift(page, adminPass,
                                         dataset.pharmacy());
                                 report.setPharmacyShiftDetails(shiftDetails);
-                                return pharmacyPage.dispenseAndBillPrescriptionWithOutcome(page, uhid, OpFlowContext);
+                                return pharmacyPage.dispenseAndBillPrescriptionWithOutcome(page, uhid, flowContext);
                             }, () -> goBackToHome(page));
                     long pharmElapsed = System.currentTimeMillis() - pharmStart;
                     if (outcome == PharmacyPage.ScreeningOutcome.DISPENSED) {
@@ -167,15 +170,16 @@ public class OpFLow {
                         () -> goBackToHome(page));
                 report.setBillingStatus(dispensed ? "Pharmacy + FDM Finalized" : "FDM Finalized (Pharmacy Skipped)");
 
+                OpFlowMasterDataResolver.assertFlowIntegrity(flowContext, networkInspector, false, false);
                 System.out.println("OP + Pharmacy Flow Completed Successfully for UHID: " + uhid);
             } catch (RuntimeException ex) {
                 String screenshot = captureFailureScreenshot(page);
                 report.setFailure(ex.getMessage(), screenshot);
                 throw ex;
             } finally {
-                OpFlowNetworkInspector.exportSanitizedReport();
-                OpFlowContext.persistStateSnapshot();
-                String apiSummary = OpFlowNetworkInspector.getStatusSummaryLine();
+                networkInspector.exportSanitizedReport();
+                flowContext.persistStateSnapshot();
+                String apiSummary = networkInspector.getStatusSummaryLine();
                 report.setApiSummary(apiSummary);
                 System.out.println("API Traffic Summary: " + apiSummary);
                 report.writeHtmlReport();

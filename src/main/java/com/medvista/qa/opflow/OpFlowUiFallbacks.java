@@ -3,6 +3,7 @@ package com.medvista.qa.opflow;
 import com.medvista.qa.ui.components.PrimeDropdownComponent;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Response;
 import com.microsoft.playwright.options.AriaRole;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -86,9 +87,11 @@ public final class OpFlowUiFallbacks {
         if (preferredText != null && !preferredText.trim().isEmpty()) {
             String target = preferredText.trim();
             Locator exact = page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(target).setExact(true)).first();
-            if (exact.count() > 0 && exact.isVisible()) {
+            try {
+                exact.waitFor(new Locator.WaitForOptions().setTimeout(2_000));
                 exact.click();
                 return target;
+            } catch (Exception ignored) {
             }
             Locator partial = page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(target)).first();
             if (partial.count() > 0 && partial.isVisible()) {
@@ -151,5 +154,17 @@ public final class OpFlowUiFallbacks {
             }
         }
         return "";
+    }
+
+    public static Response clickAndWaitForApi(Page page, Locator trigger, String urlFragment, int timeoutMs) {
+        try {
+            return page.waitForResponse(
+                    res -> res.url() != null && res.url().contains(urlFragment) && res.status() >= 200 && res.status() < 400,
+                    new Page.WaitForResponseOptions().setTimeout(timeoutMs),
+                    () -> trigger.click()
+            );
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 }
