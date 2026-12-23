@@ -367,15 +367,16 @@ public final class OpFlowDatasets {
         String jsonMode = getString(exec, "executionMode", "ui-hybrid");
         String jsonTz = getString(exec, "timezone", "Asia/Kolkata");
 
+        com.medvista.qa.config.FrameworkConfig fw = com.medvista.qa.config.ConfigManager.getInstance().framework();
         int executions = OpFlowConfig.hasExplicitOverride("execution.count")
                 ? OpFlowConfig.getInt("execution.count", jsonExecutions)
                 : jsonExecutions;
         String browser = OpFlowConfig.hasExplicitOverride("browser")
                 ? OpFlowConfig.getExplicitOverride("browser")
-                : jsonBrowser;
+                : (fw.getBrowser() != null && !fw.getBrowser().trim().isEmpty() ? fw.getBrowser() : jsonBrowser);
         boolean headless = OpFlowConfig.hasExplicitOverride("headless")
                 ? OpFlowConfig.getBoolean("headless", jsonHeadless)
-                : jsonHeadless;
+                : fw.isHeadless();
         int timeoutMs = OpFlowConfig.hasExplicitOverride("default.timeout.ms")
                 ? OpFlowConfig.getInt("default.timeout.ms", jsonTimeout)
                 : jsonTimeout;
@@ -388,6 +389,10 @@ public final class OpFlowDatasets {
 
     public static OpFlowDataset getActiveDataset() {
         String override = OpFlowConfig.get("dataset");
+        if (override.isEmpty()) {
+            override = com.medvista.qa.config.ConfigManager.getInstance()
+                    .resolveSetting("opflow.dataset", "MEDVISTA_OPFLOW_DATASET", "");
+        }
         return getDataset(override);
     }
 
@@ -417,27 +422,28 @@ public final class OpFlowDatasets {
         );
 
         JsonNode appt = ds.path("appointment");
-        AppointmentDataset appointment = new AppointmentDataset(getString(appt, "paymentMode", "Cash"));
+        AppointmentDataset appointment = new AppointmentDataset(
+                resolveOverride("payment.mode", "MEDVISTA_OPFLOW_PAYMENT_MODE", getString(appt, "paymentMode", "Cash")));
 
         JsonNode cons = ds.path("consultation");
         ConsultationDataset consultation = new ConsultationDataset(
-                getString(cons, "preferredMedication", ""),
-                getString(cons, "dosage", "10"),
-                getString(cons, "frequency", "once"),
-                getString(cons, "priority", "Routine"),
-                getString(cons, "duration", "5"),
+                resolveOverride("consultation.preferredMedication", "MEDVISTA_OPFLOW_PREFERRED_MED", getString(cons, "preferredMedication", "")),
+                resolveOverride("consultation.dosage", "MEDVISTA_OPFLOW_MED_DOSAGE", getString(cons, "dosage", "10")),
+                resolveOverride("consultation.frequency", "MEDVISTA_OPFLOW_MED_FREQUENCY", getString(cons, "frequency", "once")),
+                resolveOverride("consultation.priority", "MEDVISTA_OPFLOW_MED_PRIORITY", getString(cons, "priority", "Routine")),
+                resolveOverride("consultation.duration", "MEDVISTA_OPFLOW_MED_DURATION", getString(cons, "duration", "5")),
                 getStringList(cons, "medSearchFallbacks", Arrays.asList("para", "mac", "amox", "pan", "tab"))
         );
 
         JsonNode phar = ds.path("pharmacy");
         PharmacyDataset pharmacy = new PharmacyDataset(
-                getString(phar, "counter", "OP PHARMACY"),
-                getString(phar, "openingBalance", "0")
+                resolveOverride("pharmacy.counter", "MEDVISTA_OPFLOW_PHARMACY_COUNTER", getString(phar, "counter", "OP PHARMACY")),
+                resolveOverride("pharmacy.openingBalance", "MEDVISTA_OPFLOW_OPENING_BALANCE", getString(phar, "openingBalance", "0"))
         );
 
         JsonNode fdm = ds.path("fdmBilling");
         FdmBillingDataset fdmBilling = new FdmBillingDataset(
-                getString(fdm, "preferredBillItem", ""),
+                resolveOverride("fdmBilling.preferredBillItem", "MEDVISTA_OPFLOW_BILL_ITEM", getString(fdm, "preferredBillItem", "")),
                 getStringList(fdm, "billItemQueries", Arrays.asList("para", "tab", "con", "inj"))
         );
 
@@ -453,10 +459,14 @@ public final class OpFlowDatasets {
     public static OpFlowTestDataFactory.PatientProfile generateSyntheticPatient() {
         JsonNode root = loadRoot();
         JsonNode defaults = root.path("syntheticPatientDefaults");
-        String title = getString(defaults, "title", "Mr.");
-        String gender = getString(defaults, "gender", "Male");
-        int minAge = getInt(defaults, "minAge", 20);
-        int maxAge = getInt(defaults, "maxAge", 65);
+        String title = resolveOverride("patient.title", "MEDVISTA_OPFLOW_PATIENT_TITLE", getString(defaults, "title", "Mr."));
+        String gender = resolveOverride("patient.gender", "MEDVISTA_OPFLOW_PATIENT_GENDER", getString(defaults, "gender", "Male"));
+        int minAge = OpFlowConfig.hasExplicitOverride("patient.minAge")
+                ? OpFlowConfig.getInt("patient.minAge", getInt(defaults, "minAge", 20))
+                : getInt(defaults, "minAge", 20);
+        int maxAge = OpFlowConfig.hasExplicitOverride("patient.maxAge")
+                ? OpFlowConfig.getInt("patient.maxAge", getInt(defaults, "maxAge", 65))
+                : getInt(defaults, "maxAge", 65);
         String mobilePrefix = getString(defaults, "mobilePrefix", "92");
         String emailDomain = getString(defaults, "emailDomain", "medvista-qa.example.test");
         List<String> firstNames = getStringList(defaults, "firstNames",
@@ -469,11 +479,11 @@ public final class OpFlowDatasets {
     private static LabOrdersDataset parseLabOrders(JsonNode ds) {
         JsonNode lab = ds.path("labOrders");
         return new LabOrdersDataset(
-                getString(lab, "preferredTest", ""),
+                resolveOverride("labOrders.preferredTest", "MEDVISTA_OPFLOW_LAB_TEST", getString(lab, "preferredTest", "")),
                 getStringList(lab, "testQueries", Arrays.asList("LFT", "TSH", "RFT", "HAEMOGLOBIN", "ALBUMIN", "AMYLASE", "BILIRUBIN", "POTASSIUM", "ESR", "CBC")),
                 getStringList(lab, "excludedTestCodes", Arrays.asList("UHLBHE089", "UHLBHE087", "UHLBHE044", "UHLBHP", "UHLBMI", "UHLBCT", "UHLBMO")),
                 getStringList(lab, "excludedKeywords", Arrays.asList("TC DC", "TC &ESR", "DC&ESR")),
-                getString(lab, "priority", "Routine"),
+                resolveOverride("labOrders.priority", "MEDVISTA_OPFLOW_LAB_PRIORITY", getString(lab, "priority", "Routine")),
                 getString(lab, "collectionRemark", "Automated OP Lab Flow sample collected"),
                 getString(lab, "receiveComment", "Automated Lab Sample Receipt"),
                 getString(lab, "defaultNumericResult", "10"),
@@ -484,48 +494,53 @@ public final class OpFlowDatasets {
     private static RadiologyOrdersDataset parseRadiologyOrders(JsonNode ds) {
         JsonNode rad = ds.path("radiologyOrders");
         return new RadiologyOrdersDataset(
-                getString(rad, "preferredTest", ""),
+                resolveOverride("radiologyOrders.preferredTest", "MEDVISTA_OPFLOW_RAD_TEST", getString(rad, "preferredTest", "")),
                 getStringList(rad, "testQueries", Arrays.asList("CT", "MRI", "ECG", "ULTRASOUND", "TMT")),
                 getStringList(rad, "excludedTestCodes", Collections.<String>emptyList()),
                 getStringList(rad, "excludedKeywords", Arrays.asList("CONTRAST", "ANAESTHESIA", "SEDATION")),
-                getString(rad, "priority", "Routine"),
+                resolveOverride("radiologyOrders.priority", "MEDVISTA_OPFLOW_RAD_PRIORITY", getString(rad, "priority", "Routine")),
                 getString(rad, "conductRemark", "Automated RIS procedure conducted cleanly without complications."),
                 getString(rad, "reportNotes", "Normal study. No significant abnormality detected."),
-                getString(rad, "resultType", "Normal")
+                resolveOverride("radiologyOrders.resultType", "MEDVISTA_OPFLOW_RAD_RESULT_TYPE", getString(rad, "resultType", "Normal"))
         );
     }
 
     private static ServiceOrdersDataset parseServiceOrders(JsonNode ds) {
         JsonNode svc = ds.path("serviceOrders");
         return new ServiceOrdersDataset(
-                getString(svc, "orderingPhysician", "Utkal Consultant"),
+                resolveOverride("serviceOrders.orderingPhysician", "MEDVISTA_OPFLOW_SERVICE_PHYSICIAN", getString(svc, "orderingPhysician", "Utkal Consultant")),
                 getString(svc, "usernameKey", "service.doctor.username"),
                 getString(svc, "passwordKey", "service.doctor.password"),
-                getString(svc, "labCategory", "PATHOLOGY CHARGES"),
-                getString(svc, "preferredLabItem", ""),
+                resolveOverride("serviceOrders.labCategory", "MEDVISTA_OPFLOW_LAB_CATEGORY", getString(svc, "labCategory", "PATHOLOGY CHARGES")),
+                resolveOverride("serviceOrders.preferredLabItem", "MEDVISTA_OPFLOW_SERVICE_LAB", getString(svc, "preferredLabItem", "")),
                 getStringList(svc, "labItemQueries", Arrays.asList("LFT", "TSH", "RFT", "HAEMOGLOBIN", "ALBUMIN", "AMYLASE", "BILIRUBIN", "POTASSIUM", "ESR", "CBC")),
-                getString(svc, "radiologyCategory", "DIAGNOSTIC CHARGES"),
-                getString(svc, "preferredRadiologyItem", ""),
+                resolveOverride("serviceOrders.radiologyCategory", "MEDVISTA_OPFLOW_RAD_CATEGORY", getString(svc, "radiologyCategory", "DIAGNOSTIC CHARGES")),
+                resolveOverride("serviceOrders.preferredRadiologyItem", "MEDVISTA_OPFLOW_SERVICE_RAD", getString(svc, "preferredRadiologyItem", "")),
                 getStringList(svc, "radiologyItemQueries", Arrays.asList("ECG", "TMT", "CT SCAN", "MRI", "USG")),
                 getStringList(svc, "excludedItemCodes", Arrays.asList("UHLBHE089", "UHLBHE087", "UHLBHE044", "UHLBHP", "UHLBMI", "UHLBCT", "UHLBMO")),
                 getStringList(svc, "excludedKeywords", Arrays.asList("TC DC", "TC &ESR", "DC&ESR", "CONTRAST", "ANAESTHESIA", "SEDATION")),
-                getString(svc, "paymentMode", "Cash")
+                resolveOverride("serviceOrders.paymentMode", "MEDVISTA_OPFLOW_PAYMENT_MODE", getString(svc, "paymentMode", "Cash"))
         );
     }
 
     private static DirectVisitDataset parseDirectVisit(JsonNode ds) {
         JsonNode dv = ds.path("directVisit");
         return new DirectVisitDataset(
-                getString(dv, "specialization", "Cardiology"),
-                getString(dv, "doctorSearch", "akash"),
-                getString(dv, "doctorFullName", "Dr. Akash Doctor"),
+                resolveOverride("directVisit.specialization", "MEDVISTA_OPFLOW_DIRECT_SPECIALTY", getString(dv, "specialization", "Cardiology")),
+                resolveOverride("directVisit.doctorSearch", "MEDVISTA_OPFLOW_DIRECT_DOCTOR", getString(dv, "doctorSearch", "akash")),
+                resolveOverride("directVisit.doctorFullName", "MEDVISTA_OPFLOW_DIRECT_DOCTOR_NAME", getString(dv, "doctorFullName", "Dr. Akash Doctor")),
                 getString(dv, "usernameKey", "doctor.akash.username"),
                 getString(dv, "passwordKey", "doctor.akash.password"),
-                getString(dv, "payerType", "Selfpay"),
-                getString(dv, "conductMode", "In Person"),
-                getString(dv, "visitType", "First Visit"),
+                resolveOverride("directVisit.payerType", "MEDVISTA_OPFLOW_DIRECT_PAYER", getString(dv, "payerType", "Selfpay")),
+                resolveOverride("directVisit.conductMode", "MEDVISTA_OPFLOW_DIRECT_CONDUCT", getString(dv, "conductMode", "In Person")),
+                resolveOverride("directVisit.visitType", "MEDVISTA_OPFLOW_DIRECT_VISIT_TYPE", getString(dv, "visitType", "First Visit")),
                 getInt(dv, "maxRegistrationFeeAttempts", 5)
         );
+    }
+
+    private static String resolveOverride(String sysPropKey, String envKey, String fallback) {
+        String val = com.medvista.qa.config.ConfigManager.getInstance().resolveSetting(sysPropKey, envKey, fallback);
+        return (val == null || val.trim().isEmpty()) ? fallback : val.trim();
     }
 
     private static String getString(JsonNode node, String field, String fallback) {

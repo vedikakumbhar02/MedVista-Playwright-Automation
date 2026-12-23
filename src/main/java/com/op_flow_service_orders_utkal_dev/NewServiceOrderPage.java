@@ -3,6 +3,8 @@ package com.op_flow_service_orders_utkal_dev;
 import com.medvista.qa.opflow.OpFlowContext;
 import com.medvista.qa.opflow.OpFlowDatasets;
 import com.medvista.qa.opflow.OpFlowDatasets.ServiceOrdersDataset;
+import com.medvista.qa.opflow.OpFlowMasterDataResolver;
+import com.medvista.qa.opflow.OpFlowUiFallbacks;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.TimeoutError;
@@ -142,23 +144,18 @@ public class NewServiceOrderPage {
             openExistingPatientOrder(page, uhid);
         }
 
-        // 1. Select Ordering Physician (backend search works reliably on single name token)
+        // 1. Select Ordering Physician via live master-data preference + autocomplete fallback
         Locator phyInput = page.locator("input[placeholder='Type name to search physicians']").first();
         phyInput.waitFor(new Locator.WaitForOptions().setTimeout(20_000));
         phyInput.click();
-        String fullTarget = cfg.orderingPhysician().trim();
+        String fullTarget = OpFlowMasterDataResolver.resolveActivePhysician(cfg.orderingPhysician())
+                .orElse(cfg.orderingPhysician().trim());
         String searchQuery = fullTarget.contains(" ") ? fullTarget.split("\\s+")[0] : fullTarget;
         phyInput.fill(searchQuery);
-        String matchRegex = fullTarget.replaceAll("[^a-zA-Z0-9 .]", "").replace(".", "\\.").replaceAll("\\s+", "\\\\s+");
-        Locator phyOption = page.locator(".p-autocomplete-item, li[role='option']")
-                .filter(new Locator.FilterOptions().setHasText(Pattern.compile(matchRegex, Pattern.CASE_INSENSITIVE)))
-                .first();
-        phyOption.waitFor(new Locator.WaitForOptions().setTimeout(15_000));
-        String phySelectedText = phyOption.innerText().replaceAll("\\s+", " ").trim();
-        if (phySelectedText.toLowerCase().contains("no physicians")) {
-            throw new IllegalStateException("Ordering physician not found for query '" + searchQuery + "': " + phySelectedText);
+        String phySelectedText = OpFlowUiFallbacks.selectAutocompleteWithFallback(page, fullTarget, "Ordering Physician");
+        if (phySelectedText.isEmpty()) {
+            throw new IllegalStateException("Ordering physician not found for query '" + searchQuery + "'");
         }
-        phyOption.click();
         page.waitForTimeout(600);
         System.out.println("      Selected Ordering Physician: " + phySelectedText);
 
@@ -269,12 +266,8 @@ public class NewServiceOrderPage {
         catInput.click();
         catInput.fill(categoryName);
         page.waitForTimeout(600);
-        Locator catOpt = page.locator(".p-autocomplete-item, li[role='option']")
-                .filter(new Locator.FilterOptions().setHasText(categoryName))
-                .first();
-        if (catOpt.count() > 0 && catOpt.isVisible()) {
-            catOpt.click();
-        } else {
+        String chosenCategory = OpFlowUiFallbacks.selectAutocompleteWithFallback(page, categoryName, "Service Category");
+        if (chosenCategory.isEmpty()) {
             catInput.press("Enter");
         }
         page.waitForTimeout(800);

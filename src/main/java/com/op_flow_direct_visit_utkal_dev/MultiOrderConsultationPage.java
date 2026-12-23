@@ -5,6 +5,7 @@ import com.medvista.qa.opflow.OpFlowDatasets.ConsultationDataset;
 import com.medvista.qa.opflow.OpFlowDatasets.LabOrdersDataset;
 import com.medvista.qa.opflow.OpFlowDatasets.OpFlowDataset;
 import com.medvista.qa.opflow.OpFlowDatasets.RadiologyOrdersDataset;
+import com.medvista.qa.opflow.OpFlowUiFallbacks;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.TimeoutError;
@@ -244,8 +245,8 @@ public class MultiOrderConsultationPage {
         chosen.click();
 
         page.getByRole(AriaRole.COMBOBOX, new Page.GetByRoleOptions().setName("Select Frequency")).click();
-        page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(cfg.frequency()).setExact(true)).click();
-        page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(cfg.priority())).click();
+        OpFlowUiFallbacks.selectVisibleOptionWithFallback(page, cfg.frequency(), "Medication Frequency");
+        OpFlowUiFallbacks.selectVisibleOptionWithFallback(page, cfg.priority(), "Medication Priority");
 
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(Pattern.compile("SaveExit"))).click();
         searchMedBox.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));

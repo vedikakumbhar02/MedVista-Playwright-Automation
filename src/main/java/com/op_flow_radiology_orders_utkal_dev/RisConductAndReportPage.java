@@ -3,6 +3,7 @@ package com.op_flow_radiology_orders_utkal_dev;
 import com.medvista.qa.opflow.OpFlowContext;
 import com.medvista.qa.opflow.OpFlowDatasets;
 import com.medvista.qa.opflow.OpFlowDatasets.RadiologyOrdersDataset;
+import com.medvista.qa.opflow.OpFlowUiFallbacks;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.TimeoutError;
@@ -163,20 +164,10 @@ public class RisConductAndReportPage {
                     .filter(new Locator.FilterOptions().setHasText(Pattern.compile("Result Type", Pattern.CASE_INSENSITIVE)))
                     .first();
             if (resultTypeDropdown.count() > 0 && resultTypeDropdown.isVisible()) {
-                resultTypeDropdown.click();
-                page.waitForTimeout(500);
                 String targetResultType = (cfg.resultType() != null && !cfg.resultType().isBlank())
                         ? cfg.resultType().trim()
                         : "Normal";
-                Locator matchingOption = page.locator(".p-dropdown-item")
-                        .filter(new Locator.FilterOptions().setHasText(
-                                Pattern.compile("^\\s*" + targetResultType.replaceAll("[^a-zA-Z0-9 _-]", "") + "\\s*$", Pattern.CASE_INSENSITIVE)))
-                        .first();
-                if (matchingOption.count() > 0 && matchingOption.isVisible()) {
-                    matchingOption.click();
-                } else {
-                    page.locator(".p-dropdown-item").first().click();
-                }
+                OpFlowUiFallbacks.selectDropdownWithFallback(page, resultTypeDropdown, targetResultType, "Radiology Result Type");
                 page.waitForTimeout(500);
             }
 

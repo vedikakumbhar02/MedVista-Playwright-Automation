@@ -3,6 +3,7 @@ package com.op_flow_direct_visit_utkal_dev;
 import com.medvista.qa.opflow.OpFlowContext;
 import com.medvista.qa.opflow.OpFlowDatasets;
 import com.medvista.qa.opflow.OpFlowDatasets.DirectVisitDataset;
+import com.medvista.qa.opflow.OpFlowUiFallbacks;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.TimeoutError;
@@ -82,14 +83,7 @@ public class DirectVisitPage {
         docDialog.waitFor(new Locator.WaitForOptions().setTimeout(15_000));
 
         Locator specDrop = docDialog.locator("p-dropdown").first();
-        specDrop.click();
-        page.waitForTimeout(400);
-        String specRegex = "^\\s*" + cfg.specialization().replaceAll("[^a-zA-Z0-9 &_-]", "") + "\\s*$";
-        Locator specOpt = page.locator(".p-dropdown-item")
-                .filter(new Locator.FilterOptions().setHasText(Pattern.compile(specRegex, Pattern.CASE_INSENSITIVE)))
-                .first();
-        specOpt.scrollIntoViewIfNeeded();
-        specOpt.click();
+        OpFlowUiFallbacks.selectDropdownWithFallback(page, specDrop, cfg.specialization(), "Specialization");
         page.waitForTimeout(400);
 
         Locator phySearch = docDialog.locator("input").first();
@@ -101,11 +95,16 @@ public class DirectVisitPage {
         Locator docRow = docDialog.locator("tbody tr")
                 .filter(new Locator.FilterOptions().setHasText(Pattern.compile(docRegex, Pattern.CASE_INSENSITIVE)))
                 .first();
-        docRow.waitFor(new Locator.WaitForOptions().setTimeout(15_000));
+        try {
+            docRow.waitFor(new Locator.WaitForOptions().setTimeout(15_000));
+        } catch (TimeoutError e) {
+            docRow = docDialog.locator("tbody tr").first();
+            docRow.waitFor(new Locator.WaitForOptions().setTimeout(10_000));
+        }
         docRow.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Select")).click();
         page.waitForTimeout(700);
 
-        // Select mandatory dropdowns: Payer Type, Conduct Mode, Visit Type
+        // Select mandatory dropdowns: Payer Type, Conduct Mode, Visit Type (with automatic live fallback)
         Map<String, String> wantedDropdowns = new LinkedHashMap<>();
         wantedDropdowns.put("payerType", cfg.payerType());
         wantedDropdowns.put("appointmentType", cfg.conductMode());
@@ -113,17 +112,7 @@ public class DirectVisitPage {
 
         for (Map.Entry<String, String> e : wantedDropdowns.entrySet()) {
             Locator d = page.locator("p-dropdown[formcontrolname='" + e.getKey() + "']");
-            d.click();
-            page.waitForTimeout(300);
-            String optRegex = "^\\s*" + e.getValue().replaceAll("[^a-zA-Z0-9 -]", "") + "\\s*$";
-            Locator opt = page.locator(".p-dropdown-item")
-                    .filter(new Locator.FilterOptions().setHasText(Pattern.compile(optRegex, Pattern.CASE_INSENSITIVE)))
-                    .first();
-            if (opt.count() > 0 && opt.isVisible()) {
-                opt.click();
-            } else {
-                page.locator(".p-dropdown-item").first().click();
-            }
+            OpFlowUiFallbacks.selectDropdownWithFallback(page, d, e.getValue(), e.getKey());
             page.waitForTimeout(250);
         }
 

@@ -2,6 +2,7 @@ package com.op_flow_medication_orders_utkal_dev;
 
 import com.medvista.qa.opflow.OpFlowDatasets;
 import com.medvista.qa.opflow.OpFlowDatasets.ConsultationDataset;
+import com.medvista.qa.opflow.OpFlowUiFallbacks;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.TimeoutError;
@@ -115,8 +116,8 @@ public class ConsultationOrdersPage {
         chosenMed.click();
 
         page.getByRole(AriaRole.COMBOBOX, new Page.GetByRoleOptions().setName("Select Frequency")).click();
-        page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(dataset.frequency()).setExact(true)).click();
-        page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(dataset.priority())).click();
+        OpFlowUiFallbacks.selectVisibleOptionWithFallback(page, dataset.frequency(), "Medication Frequency");
+        OpFlowUiFallbacks.selectVisibleOptionWithFallback(page, dataset.priority(), "Medication Priority");
 
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(Pattern.compile("SaveExit"))).click();
 

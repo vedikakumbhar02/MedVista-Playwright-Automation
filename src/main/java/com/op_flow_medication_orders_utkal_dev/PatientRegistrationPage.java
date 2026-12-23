@@ -1,5 +1,6 @@
 package com.op_flow_medication_orders_utkal_dev;
 
+import com.medvista.qa.opflow.OpFlowUiFallbacks;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Response;
@@ -179,6 +180,6 @@ public class PatientRegistrationPage {
             return;
         }
         selectGenPlaceholder.click();
-        page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(gender).setExact(true)).click();
+        OpFlowUiFallbacks.selectVisibleOptionWithFallback(page, gender, "Patient Gender");
     }
 }

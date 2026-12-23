@@ -3,6 +3,8 @@ package com.op_flow_medication_orders_utkal_dev;
 import com.medvista.qa.opflow.OpFlowContext;
 import com.medvista.qa.opflow.OpFlowDatasets;
 import com.medvista.qa.opflow.OpFlowDatasets.PharmacyDataset;
+import com.medvista.qa.opflow.OpFlowMasterDataResolver;
+import com.medvista.qa.opflow.OpFlowUiFallbacks;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
@@ -121,11 +123,8 @@ public class PharmacyPage {
                 .first();
         startShiftDialog.waitFor();
 
-        Locator opPharmacyOption = page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(counterName));
-        if (!opPharmacyOption.isVisible()) {
-            startShiftDialog.locator("p-dropdown").first().click();
-        }
-        opPharmacyOption.click();
+        String resolvedCounter = OpFlowUiFallbacks.selectDropdownWithFallback(
+                page, startShiftDialog.locator("p-dropdown").first(), counterName, "Pharmacy Counter");
         startShiftDialog.locator("input[role='spinbutton']").first().fill(openingBalance);
         startShiftDialog.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Start").setExact(true)).click();
         startShiftDialog.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
@@ -142,7 +141,7 @@ public class PharmacyPage {
             page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Login")).click();
             shiftLoginDialog.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
         }
-        return counterName + " (Started, Opening Balance: " + openingBalance + ")";
+        return resolvedCounter + " (Started, Opening Balance: " + openingBalance + ")";
     }
 
     public boolean dispenseAndBillPrescription(Page page, String uhid) {

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.medvista.qa.core.ScenarioContext;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Request;
 import com.microsoft.playwright.Response;
@@ -33,7 +34,8 @@ import java.util.regex.Pattern;
 
 /**
  * Passive Playwright network inspector using Jackson (Java 11).
- * Masks tokens, credentials, and PII before persisting sanitized API logs.
+ * Captures runtime auth tokens transiently in memory, extracts live IDs across all 5 OP flows
+ * into {@link OpFlowContext} and {@link ScenarioContext}, and masks tokens, passwords, and PII on export.
  */
 public class OpFlowNetworkInspector {
 
@@ -105,6 +107,11 @@ public class OpFlowNetworkInspector {
                         continue;
                     }
                     String lk = k.toLowerCase(Locale.ROOT);
+                    if ("authorization".equals(lk) && e.getValue() != null && e.getValue().startsWith("Bearer ")) {
+                        if (flowContext != null) {
+                            flowContext.setAuthorizationToken(e.getValue().substring(7).trim());
+                        }
+                    }
                     if ("authorization".equals(lk) || "content-type".equals(lk) || "accept".equals(lk)) {
                         ex.requestHeaders.put(k, lk.contains("authorization") ? "***MASKED***" : e.getValue());
                     }
@@ -112,36 +119,143 @@ public class OpFlowNetworkInspector {
             }
 
             ex.requestPayload = sanitizeBody(request.postData());
+            String rawText = "";
             try {
-                ex.responseBody = sanitizeBody(response.text());
+                rawText = response.text();
             } catch (Exception ignored) {
-                ex.responseBody = "<unavailable>";
             }
+            extractAuthTokensInMemory(ex.url, ex.status, rawText);
+            ex.responseBody = rawText.isEmpty() ? "<unavailable>" : sanitizeBody(rawText);
 
             exchanges.add(ex);
-            extractIds(ex);
+            extractDynamicIds(ex.url, ex.status, rawText);
         } catch (Exception ignored) {
         }
     }
 
-    private void extractIds(ApiExchange ex) {
-        if (flowContext == null || ex.url == null) {
+    private void extractAuthTokensInMemory(String url, int status, String rawText) {
+        if (flowContext == null || status < 200 || status >= 300 || rawText == null || rawText.isEmpty()) {
             return;
         }
-        if (ex.url.contains("/quick/register") && ex.status >= 200 && ex.status < 300 && ex.responseBody != null) {
-            Matcher m = Pattern.compile("\"mpi\"\\s*:\\s*\"(\\d+)\"").matcher(ex.responseBody);
-            if (m.find()) {
-                flowContext.recordPatient(m.group(1), flowContext.patientId);
+        if (url != null && url.contains("/ltauth/login")) {
+            try {
+                JsonNode root = MAPPER.readTree(rawText);
+                String token = firstNonEmpty(root, "access_token", "token");
+                String refresh = firstNonEmpty(root, "refresh_token");
+                if (!token.isEmpty()) {
+                    flowContext.setAuthorizationToken(token);
+                }
+                if (!refresh.isEmpty()) {
+                    flowContext.setRefreshToken(refresh);
+                }
+            } catch (Exception ignored) {
             }
         }
-        if ((ex.url.contains("/opd/confirm/payment") || ex.url.contains("/confirm/service/order"))
-                && ex.status >= 200 && ex.status < 300 && ex.responseBody != null) {
-            Matcher billM = Pattern.compile("\"billId\"\\s*:\\s*\"?([A-Za-z0-9/_-]+)\"?").matcher(ex.responseBody);
-            if (billM.find()) {
-                flowContext.billId = billM.group(1);
-                flowContext.fdmBillingId = billM.group(1);
+    }
+
+    private void extractDynamicIds(String url, int status, String rawText) {
+        if (flowContext == null || url == null || status < 200 || status >= 300 || rawText == null || rawText.isEmpty()) {
+            return;
+        }
+        try {
+            if (!rawText.trim().startsWith("{") && !rawText.trim().startsWith("[")) {
+                return;
+            }
+            JsonNode root = MAPPER.readTree(rawText);
+            JsonNode data = root.has("data") ? root.get("data") : root;
+
+            if (url.contains("/quick/register") || url.contains("/quick/match")) {
+                String mpi = findFirstField(data, "mpi", "mrn");
+                String patId = findFirstField(data, "patientId", "corePatientId", "id");
+                if (!mpi.isEmpty() || !patId.isEmpty()) {
+                    flowContext.recordPatient(mpi, patId);
+                    if (!mpi.isEmpty()) ScenarioContext.put("opflow.mri", mpi);
+                    if (!patId.isEmpty()) ScenarioContext.put("opflow.patientId", patId);
+                }
+            }
+            if (url.contains("/book/appointment") || url.contains("/direct/visit") || url.contains("/mark/arrive")) {
+                String apptId = findFirstField(data, "appointmentId", "id");
+                String encId = findFirstField(data, "encounterId", "coreEncounterId");
+                String slotId = findFirstField(data, "slotId");
+                String pracId = findFirstField(data, "practitionerId", "physicianId", "doctorId");
+                flowContext.recordAppointment(apptId, slotId, encId, pracId, flowContext.appointmentDetails);
+                if (!encId.isEmpty()) ScenarioContext.put("opflow.encounterId", encId);
+            }
+            if (url.contains("/medication/order") || url.contains("/lab/order") || url.contains("/rad/order")) {
+                String presId = findFirstField(data, "prescriptionId", "prescriptionOrderEventId");
+                String ordId = findFirstField(data, "medicationOrderId", "orderId", "id");
+                String medId = findFirstField(data, "medicationId", "catalogueItemId");
+                if (!presId.isEmpty()) flowContext.prescriptionId = presId;
+                if (!ordId.isEmpty()) flowContext.medicationOrderId = ordId;
+                if (!medId.isEmpty()) flowContext.medicationId = medId;
+            }
+            if (url.contains("/user/active/shift") || url.contains("/start/shift")) {
+                String sId = findFirstField(data, "id", "shiftId");
+                String sNum = findFirstField(data, "shiftNumber");
+                String cId = findFirstField(data, "counterId", "mdmHisLocationId");
+                if (!sId.isEmpty()) flowContext.shiftId = sId;
+                if (!sNum.isEmpty()) flowContext.shiftNumber = sNum;
+                if (!cId.isEmpty()) {
+                    flowContext.counterId = cId;
+                    flowContext.pharmacyId = cId;
+                }
+            }
+            if (url.contains("/confirm/payment") || url.contains("/confirm/service/order") || url.contains("/pharmacy/counter/payment")) {
+                String billId = findFirstField(data, "billId", "salesOrderId", "id");
+                String invId = findFirstField(data, "invoiceId");
+                String payId = findFirstField(data, "paymentId");
+                String rec = findFirstField(data, "receiptNumber");
+                String total = findFirstField(data, "netPayable", "totalAmount", "amount");
+                if (!billId.isEmpty()) {
+                    flowContext.billId = billId;
+                    flowContext.fdmBillingId = billId;
+                }
+                if (!invId.isEmpty()) flowContext.invoiceId = invId;
+                if (!payId.isEmpty()) flowContext.paymentId = payId;
+                if (!rec.isEmpty()) flowContext.receiptNumber = rec;
+                if (!total.isEmpty()) flowContext.totalPayableAmount = total;
+            }
+            if (url.contains("/phlebotomy/sample/collection")) {
+                String sampleNo = findFirstField(data, "sampleNumber", "sampleNo");
+                if (!sampleNo.isEmpty()) flowContext.sampleNumber = sampleNo;
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static String firstNonEmpty(JsonNode node, String... keys) {
+        for (String k : keys) {
+            if (node.hasNonNull(k)) {
+                String val = node.get(k).asText("").trim();
+                if (!val.isEmpty()) return val;
             }
         }
+        return "";
+    }
+
+    private static String findFirstField(JsonNode node, String... keys) {
+        if (node == null || node.isMissingNode() || node.isNull()) {
+            return "";
+        }
+        if (node.isObject()) {
+            for (String k : keys) {
+                if (node.hasNonNull(k) && node.get(k).isValueNode()) {
+                    String val = node.get(k).asText("").trim();
+                    if (!val.isEmpty() && !"0".equals(val)) return val;
+                }
+            }
+            Iterator<JsonNode> elements = node.elements();
+            while (elements.hasNext()) {
+                String nested = findFirstField(elements.next(), keys);
+                if (!nested.isEmpty()) return nested;
+            }
+        } else if (node.isArray()) {
+            for (JsonNode item : node) {
+                String nested = findFirstField(item, keys);
+                if (!nested.isEmpty()) return nested;
+            }
+        }
+        return "";
     }
 
     public List<ApiExchange> getExchanges() {
@@ -157,13 +271,9 @@ public class OpFlowNetworkInspector {
         int clientErr = 0;
         int serverErr = 0;
         for (ApiExchange e : copy) {
-            if (e.status >= 500) {
-                serverErr++;
-            } else if (e.status >= 400) {
-                clientErr++;
-            } else {
-                ok++;
-            }
+            if (e.status >= 500) serverErr++;
+            else if (e.status >= 400) clientErr++;
+            else ok++;
         }
         return String.format("Total XHR/Fetch: %d (2xx/3xx: %d | 4xx: %d | 5xx: %d)", total, ok, clientErr, serverErr);
     }
@@ -216,16 +326,12 @@ public class OpFlowNetworkInspector {
     }
 
     private static void maskNode(JsonNode node) {
-        if (node == null) {
-            return;
-        }
+        if (node == null) return;
         if (node.isObject()) {
             ObjectNode obj = (ObjectNode) node;
             Iterator<String> names = obj.fieldNames();
             List<String> keys = new ArrayList<String>();
-            while (names.hasNext()) {
-                keys.add(names.next());
-            }
+            while (names.hasNext()) keys.add(names.next());
             for (String k : keys) {
                 String lk = k.toLowerCase(Locale.ROOT);
                 JsonNode child = obj.get(k);
@@ -237,9 +343,7 @@ public class OpFlowNetworkInspector {
             }
         } else if (node.isArray()) {
             ArrayNode arr = (ArrayNode) node;
-            for (JsonNode child : arr) {
-                maskNode(child);
-            }
+            for (JsonNode child : arr) maskNode(child);
         }
     }
 }
