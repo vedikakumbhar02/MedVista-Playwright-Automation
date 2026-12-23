@@ -1,74 +1,120 @@
-# Contributing to the MedVista Centralized QA Automation Framework
+# Contributing & Team Git Workflow — MedVista Playwright Automation
 
-This guide explains how every QA team member contributes new Playwright Java automation scripts into the single shared repository without duplicating shared components or leaking credentials.
+This repository is the **single centralized Playwright Java automation project** for the MedVista QA team. Every teammate works in this **same repository** using feature branches and Pull Requests. Do **not** create separate repositories per teammate or module.
 
 ---
 
-## 1. Git Branching Strategy
+## 1. Branching Strategy
 
-| Branch | Purpose | Protection Rules |
+| Branch | Purpose | Rules |
 |---|---|---|
-| `main` | Stable, approved production-ready automation executed by nightly/release Jenkins jobs | PR required, 1+ reviewer approval, green CI compile & smoke suite |
-| `develop` | Integrated team development branch combining completed module features | PR required from `feature/*` branches |
-| `feature/patient-registration` | Patient Registration & Front Desk scripts | Branched from `develop` |
-| `feature/opd` | OPD workflow scripts | Branched from `develop` |
-| `feature/ip-admission` | IP Admission & Bed Management scripts | Branched from `develop` |
-| `feature/insurance` | Insurance Admission, Split Auth & TPA Billing scripts | Branched from `develop` |
-| `feature/nursing` | Nursing Ack & Assessment scripts | Branched from `develop` |
-| `feature/pharmacy` | IP/OP Pharmacy & Store Clearance scripts | Branched from `develop` |
-| `feature/clinical` | Clinical Station & Order Basket scripts | Branched from `develop` |
-| `feature/billing` | IP Billing, Services & Invoice scripts | Branched from `develop` |
-| `feature/discharge` | Clinical & Final Discharge scripts | Branched from `develop` |
+| `main` | Stable, approved automation code (used for release/CI runs) | **No direct pushes.** Merge only from `develop` via approved Pull Request. |
+| `develop` | Common integration branch combining all teammates' work | **No direct pushes.** Merge from `feature/*` branches via Pull Request. |
+| `feature/tejraj` | Tejraj's development branch | Created from `develop` |
+| `feature/krishnakant` | Krishnakant's development branch | Created from `develop` |
+| `feature/<teammate-name>` | Any other teammate's development branch (or `feature/<module-name>`) | Created from `develop` |
 
 ---
 
-## 2. Step-by-Step Team Workflow
+## 2. Teammate Onboarding & Daily Git Workflow
 
-1. **Clone the repository (one-time):**
-   ```bash
-   git clone <your-git-repo-url>
-   cd utkal-medvista-playwright-framework
-   ```
-2. **Create local credentials file (NEVER commit `.env`):**
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-   Fill in your QA/dev role credentials in `.env` (already ignored by `.gitignore`).
-3. **Sync `develop` and create your feature branch:**
-   ```bash
-   git checkout develop
-   git pull origin develop
-   git checkout -b feature/ip-admission
-   ```
-4. **Add your automation script in your module package:**
-   - Place TestNG module tests under `src/test/java/com/medvista/qa/tests/modules/<module>/`.
-   - Extend `TestNgBaseTest` so your test automatically inherits Playwright lifecycle, Allure environment metadata, failure screenshots, Playwright traces, video capture, and credential/mutation guards.
-   - Reuse shared components — **do not duplicate** `PlaywrightManager`, `RoleSessionManager`, `AuthFlow`, `PrimeDropdownComponent`, `ApiClient`, or existing Page Objects.
-   - Tag every `@Test` method with appropriate groups (e.g., `groups = {"regression", "billing", "readonly"}` or `{"regression", "admission", "e2e"}`).
-   - Add `requireRoles(...)` and (for mutating tests) `requireMutationsAllowed()` at the top of your test method.
-5. **Verify locally before committing:**
+### A. Initial Setup (One-Time on Your Windows Machine)
+```powershell
+git clone https://github.com/vedikakumbhar1002/MedVista-Playwright-Automation.git
+cd MedVista-Playwright-Automation
+
+# Create your local credentials file (gitignored - NEVER commit .env)
+Copy-Item .env.example .env
+# Open .env and enter your QA test credentials (MEDVISTA_ADMIN_USER/PASS, etc.)
+
+# Install Playwright Chromium browser (one-time)
+.\mvnw.cmd test-compile exec:java -e "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install chromium"
+```
+
+### B. Get Latest Integration Code & Create Your Branch
+```powershell
+git checkout develop
+git pull origin develop
+git checkout -b feature/krishnakant
+```
+*(Replace `krishnakant` with your own name, e.g., `feature/tejraj` or `feature/<teammate-name>`.)*
+
+### C. Add Your Automation Scripts & Verify Locally
+1. Place new TestNG module tests under `src/test/java/com/medvista/qa/tests/modules/<module>/` (e.g., `registration`, `opd`, `admission`, `insurance`, `nursing`, `pharmacy`, `clinical`, `billing`, `discharge`).
+2. Extend `TestNgBaseTest` and reuse existing shared components (`PlaywrightManager`, `RoleSessionManager`, `AuthFlow`, `PrimeDropdownComponent`, `ApiClient`, Page Objects, `TestDataFactory`).
+3. Run compilation and your suite before committing:
    ```powershell
    .\mvnw.cmd test-compile
-   .\mvnw.cmd test -Ptestng -DsuiteXmlFile=src/test/resources/suites/<your-module>.xml -Dheadless=true
+   .\mvnw.cmd test -Ptestng "-DsuiteXmlFile=src/test/resources/suites/smoke.xml" -Denv=qa -Dheadless=true
    ```
-6. **Commit and push:**
-   ```bash
-   git status
-   git add src/
-   git commit -m "feat(billing): add IP open bills validation test"
-   git push -u origin feature/ip-admission
-   ```
-7. **Open a Pull Request (PR):**
-   - Target branch: `develop` (and periodically release `develop` → `main`).
-   - Verify no secrets, `.env` files, `target/`, or hardcoded credentials are in the diff.
-   - After reviewer approval and green build, merge via Squash or Merge Commit.
+
+### D. Commit & Push Your Changes
+```powershell
+git status
+# Verify .env, target/, test-output/, reports/ are NOT listed!
+git add .
+git commit -m "feat(<module>): add automation scripts for <scenario>"
+git push -u origin feature/krishnakant
+```
+
+### E. Open a Pull Request (PR) into `develop`
+1. Open the repository on GitHub → Click **Compare & pull request**.
+2. Set **base:** `develop` ← **compare:** `feature/<teammate-name>`.
+3. Request review from the repository owner / QA Lead.
+4. Once approved and checks pass, click **Merge pull request**.
+5. Periodically, the QA Lead opens a PR from `develop` → `main` to release stable code.
+
+### F. Pull Teammates' Latest Updates Later
+```powershell
+git checkout develop
+git pull origin develop
+```
+
+### G. Update Your Existing Feature Branch Safely (Before Opening a PR)
+```powershell
+git checkout develop
+git pull origin develop
+git checkout feature/krishnakant
+git merge develop
+# Verify tests still compile & pass, then push:
+.\mvnw.cmd test-compile
+git push origin feature/krishnakant
+```
 
 ---
 
-## 3. Coding & Parallel-Safety Rules
+## 3. Conflict Prevention Guidelines
 
-- **Zero hardcoded credentials or production patient data:** Always use `CredentialProvider` and `TestDataFactory`.
-- **Thread-safe test data:** Never share mutable fields across test methods. Use `ScenarioContext.journey()` (ThreadLocal) and `TestDataFactory.newSyntheticIpPatient()`.
-- **Clean up allocated resources:** Any mutating IP test must release allocated beds in `@AfterMethod(alwaysRun = true)` via `DischargeAndBillingFlow.releaseAllocatedBedIfNeeded(UserRole.ADMIN)`.
-- **No `Thread.sleep()`:** Use `BasePage.waitForAngularSettled()`, `runAndWaitForApi(...)`, and Playwright `Locator.waitFor(...)`.
-- **Keep business rules intact:** Never bypass MedVista server validations or hardcode fake API responses for MedVista endpoints.
+Follow these rules to avoid overwriting teammates' work or breaking shared suites:
+
+1. **No duplicate test classes or package names:** Always place module scripts inside your assigned module package (`com.medvista.qa.tests.modules.<module>`) with descriptive unique class names (e.g., `OpdConsultationBookingTest.java`, not `Test1.java`).
+2. **Coordinate shared file edits:** Avoid editing `pom.xml`, `framework.yml`, `dev.yml`/`qa.yml`, `BasePage.java`, or `PlaywrightManager.java` without notifying the team first.
+3. **Never duplicate test data or hardcode real patients:** Use `TestDataFactory` for synthetic patients and add new scenario fixtures under `src/test/resources/testdata/<module>-defaults.json`.
+4. **Never commit generated files or secrets:** `.env`, `target/`, `test-output/`, `reports/`, `storage-state/`, `traces/`, `videos/`, and screenshots are excluded in `.gitignore`. Never use `git add -f`.
+5. **Never force-push (`git push --force`)** on `main`, `develop`, or any shared branch.
+
+---
+
+## 4. Resolving Git Merge Conflicts
+
+If `git merge develop` reports a conflict:
+1. Run `git status` to see the conflicted file(s) (`both modified:`).
+2. Open each conflicted file in VS Code / IntelliJ and look for markers:
+   ```text
+   <<<<<<< HEAD
+   (your branch changes)
+   =======
+   (incoming develop changes)
+   >>>>>>> develop
+   ```
+3. Keep both teammates' intended changes (do not blindly delete a teammate's code) and remove all `<<<<<<<`, `=======`, `>>>>>>>` markers.
+4. Verify the project compiles cleanly:
+   ```powershell
+   .\mvnw.cmd test-compile
+   ```
+5. Complete the merge and push:
+   ```powershell
+   git add <resolved-file>
+   git commit -m "chore: resolve merge conflict with develop"
+   git push origin feature/<teammate-name>
+   ```

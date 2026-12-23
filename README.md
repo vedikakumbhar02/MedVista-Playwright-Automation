@@ -65,21 +65,45 @@ utkal-medvista-playwright-framework/
 
 ---
 
+## Fresh Clone Setup (Windows / Team Machines)
+
+### Prerequisites
+- **Java:** JDK 11 or higher (`java -version`) — enforced by `maven-enforcer-plugin` (`[11,)`), compiles with `--release 11`.
+- **Maven:** No global Maven install required — use the bundled Maven Wrapper `.\mvnw.cmd` (`Maven 3.9.9`, enforced `[3.9.0,)`).
+- **Git:** Git for Windows (`git --version`).
+
+### 1. Clone, Configure Credentials & Install Playwright Browser
+```powershell
+git clone https://github.com/vedikakumbhar1002/MedVista-Playwright-Automation.git
+cd MedVista-Playwright-Automation
+git checkout develop
+
+# Create your local .env file from template (NEVER commit .env)
+Copy-Item .env.example .env
+# Edit .env and fill MEDVISTA_ADMIN_USER/PASS, MEDVISTA_DOCTOR_USER/PASS, MEDVISTA_NURSE_USER/PASS
+
+# Compile & install Playwright Chromium browser (one-time per machine)
+.\mvnw.cmd test-compile exec:java -e "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install chromium"
+```
+
 ## Local Execution Commands
 
 ### 1. Centralized TestNG Suites (`-Ptestng`)
 ```powershell
-# Run Smoke suite on QA (headless)
-.\mvnw.cmd test -Ptestng -DsuiteXmlFile=src/test/resources/suites/smoke.xml -Denv=qa -Dheadless=true
+# Run ALL TestNG modules (read-only by default; mutating E2E tests skip unless -DallowMutations=true)
+.\mvnw.cmd test -Ptestng "-DsuiteXmlFile=src/test/resources/suites/all-tests.xml" -Denv=qa -Dheadless=true
 
-# Run a single module (e.g. Billing, Discharge, Admission, Insurance)
-.\mvnw.cmd test -Ptestng -DsuiteXmlFile=src/test/resources/suites/billing.xml -Denv=qa -Dheadless=true
+# Run Smoke suite on QA (headless)
+.\mvnw.cmd test -Ptestng "-DsuiteXmlFile=src/test/resources/suites/smoke.xml" -Denv=qa -Dheadless=true
+
+# Run a single module (e.g. billing.xml, discharge.xml, admission.xml, insurance.xml)
+.\mvnw.cmd test -Ptestng "-DsuiteXmlFile=src/test/resources/suites/billing.xml" -Denv=qa -Dheadless=true
 
 # Run Insurance E2E module with mutations enabled & visible browser
-.\mvnw.cmd test -Ptestng -DsuiteXmlFile=src/test/resources/suites/insurance.xml -Denv=qa -DallowMutations=true -Dheadless=false -DslowMo=400
+.\mvnw.cmd test -Ptestng "-DsuiteXmlFile=src/test/resources/suites/insurance.xml" -Denv=qa -DallowMutations=true -Dheadless=false -DslowMo=400
 
 # Run ALL modules in controlled parallel mode (2 threads by class)
-.\mvnw.cmd test -Ptestng -DsuiteXmlFile=src/test/resources/suites/all-tests.xml -Denv=qa -DexecutionMode=PARALLEL -DtestngParallel=classes -Dthreads=2 -Dheadless=true
+.\mvnw.cmd test -Ptestng "-DsuiteXmlFile=src/test/resources/suites/all-tests.xml" -Denv=qa -DexecutionMode=PARALLEL -DtestngParallel=classes -Dthreads=2 -Dheadless=true
 
 # Run a single TestNG class without editing any XML or Java file
 .\mvnw.cmd test -Ptestng -Dtest=BillingModuleTest -Denv=qa -Dheadless=true

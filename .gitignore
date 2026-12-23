@@ -16,17 +16,23 @@ target/
 *.key
 storage-state/
 
-# Test Artifacts & Reports
+# Test Artifacts, TestNG & Reports
 .allure/
 allure-results/
 allure-report/
 reports/
+test-output/
 test-artifacts/
 traces/
 videos/
 screenshots/
 logs/
 *.log
+
+# Playwright Browser Binaries & Caches
+ms-playwright/
+playwright-browsers/
+.cache/
 
 # OS Files
 .DS_Store
