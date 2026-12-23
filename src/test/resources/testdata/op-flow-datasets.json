@@ -1,0 +1,183 @@
+{
+  "activeDataset": "default",
+  "execution": {
+    "executions": 1,
+    "browser": "chrome",
+    "headless": false,
+    "timeoutMs": 60000,
+    "navigationTimeoutMs": 120000,
+    "executionMode": "ui-hybrid",
+    "timezone": "Asia/Kolkata"
+  },
+  "syntheticPatientDefaults": {
+    "title": "Mr.",
+    "gender": "Male",
+    "useEstimatedAge": true,
+    "mobilePrefix": "92",
+    "minAge": 20,
+    "maxAge": 65,
+    "emailDomain": "medvista-qa.example.test",
+    "firstNames": [
+      "Aarav", "Rohan", "Vikram", "Kabir", "Siddharth",
+      "Arjun", "Karthik", "Nikhil", "Rahul", "Aditya"
+    ],
+    "lastNames": [
+      "Sharma", "Patel", "Verma", "Reddy", "Nair",
+      "Singh", "Gupta", "Joshi", "Kulkarni", "Das"
+    ]
+  },
+  "datasets": {
+    "default": {
+      "description": "Standard DEV OP + Pharmacy workflow with Mr. Bhuvi Patil (Cardiology)",
+      "doctor": {
+        "search": "Bhuvi",
+        "fullName": "Mr. Bhuvi Patil",
+        "specialty": "Cardiology",
+        "index": 2,
+        "usernameKey": "doctor.username",
+        "passwordKey": "doctor.password"
+      },
+      "appointment": {
+        "paymentMode": "Cash"
+      },
+      "consultation": {
+        "preferredMedication": "",
+        "dosage": "10",
+        "frequency": "once",
+        "priority": "Routine",
+        "duration": "5",
+        "medSearchFallbacks": ["para", "mac", "amox", "pan", "tab"]
+      },
+      "pharmacy": {
+        "counter": "OP PHARMACY",
+        "openingBalance": "0"
+      },
+      "fdmBilling": {
+        "preferredBillItem": "",
+        "billItemQueries": ["para", "tab", "con", "inj"]
+      },
+      "labOrders": {
+        "preferredTest": "",
+        "testQueries": ["LFT", "TSH", "RFT", "HAEMOGLOBIN", "ALBUMIN", "AMYLASE", "BILIRUBIN", "POTASSIUM", "ESR", "CBC"],
+        "excludedTestCodes": ["UHLBHE089", "UHLBHE087", "UHLBHE044", "UHLBHP", "UHLBMI", "UHLBCT", "UHLBMO"],
+        "excludedKeywords": ["TC DC", "TC &ESR", "DC&ESR"],
+        "priority": "Routine",
+        "collectionRemark": "Automated OP Lab Flow sample collected",
+        "receiveComment": "Automated Lab Sample Receipt",
+        "defaultNumericResult": "10",
+        "defaultTextResult": "Normal"
+      },
+      "radiologyOrders": {
+        "preferredTest": "",
+        "testQueries": ["CT", "MRI", "ECG", "ULTRASOUND", "TMT"],
+        "excludedTestCodes": [],
+        "excludedKeywords": ["CONTRAST", "ANAESTHESIA", "SEDATION"],
+        "priority": "Routine",
+        "conductRemark": "Automated RIS procedure conducted cleanly without complications.",
+        "reportNotes": "Normal study. No significant abnormality detected.",
+        "resultType": "Normal"
+      },
+      "serviceOrders": {
+        "orderingPhysician": "Utkal Consultant",
+        "usernameKey": "service.doctor.username",
+        "passwordKey": "service.doctor.password",
+        "labCategory": "PATHOLOGY CHARGES",
+        "preferredLabItem": "",
+        "labItemQueries": ["LFT", "TSH", "RFT", "HAEMOGLOBIN", "ALBUMIN", "AMYLASE", "BILIRUBIN", "POTASSIUM", "ESR", "CBC"],
+        "radiologyCategory": "DIAGNOSTIC CHARGES",
+        "preferredRadiologyItem": "",
+        "radiologyItemQueries": ["ECG", "TMT", "CT SCAN", "MRI", "USG"],
+        "excludedItemCodes": ["UHLBHE089", "UHLBHE087", "UHLBHE044", "UHLBHP", "UHLBMI", "UHLBCT", "UHLBMO"],
+        "excludedKeywords": ["TC DC", "TC &ESR", "DC&ESR", "CONTRAST", "ANAESTHESIA", "SEDATION"],
+        "paymentMode": "Cash"
+      },
+      "directVisit": {
+        "specialization": "Cardiology",
+        "doctorSearch": "akash",
+        "doctorFullName": "Dr. Akash Doctor",
+        "usernameKey": "doctor.akash.username",
+        "passwordKey": "doctor.akash.password",
+        "payerType": "Selfpay",
+        "conductMode": "In Person",
+        "visitType": "First Visit",
+        "maxRegistrationFeeAttempts": 5
+      }
+    },
+    "akash": {
+      "description": "Alternate dataset using Dr. Akash Doctor (Cardiology)",
+      "doctor": {
+        "search": "akash",
+        "fullName": "Dr. Akash Doctor",
+        "specialty": "Cardiology",
+        "index": 1,
+        "usernameKey": "doctor.akash.username",
+        "passwordKey": "doctor.akash.password"
+      },
+      "appointment": {
+        "paymentMode": "Cash"
+      },
+      "consultation": {
+        "preferredMedication": "",
+        "dosage": "10",
+        "frequency": "once",
+        "priority": "Routine",
+        "duration": "5",
+        "medSearchFallbacks": ["tab", "para", "pan", "cap"]
+      },
+      "pharmacy": {
+        "counter": "OP PHARMACY",
+        "openingBalance": "0"
+      },
+      "fdmBilling": {
+        "preferredBillItem": "",
+        "billItemQueries": ["con", "para", "tab"]
+      },
+      "labOrders": {
+        "preferredTest": "",
+        "testQueries": ["LFT", "TSH", "RFT", "HAEMOGLOBIN", "ALBUMIN", "AMYLASE", "BILIRUBIN", "POTASSIUM", "ESR", "CBC"],
+        "excludedTestCodes": ["UHLBHE089", "UHLBHE087", "UHLBHE044", "UHLBHP", "UHLBMI", "UHLBCT", "UHLBMO"],
+        "excludedKeywords": ["TC DC", "TC &ESR", "DC&ESR"],
+        "priority": "Routine",
+        "collectionRemark": "Automated OP Lab Flow sample collected",
+        "receiveComment": "Automated Lab Sample Receipt",
+        "defaultNumericResult": "10",
+        "defaultTextResult": "Normal"
+      },
+      "radiologyOrders": {
+        "preferredTest": "",
+        "testQueries": ["CT", "MRI", "ECG", "ULTRASOUND", "TMT"],
+        "excludedTestCodes": [],
+        "excludedKeywords": ["CONTRAST", "ANAESTHESIA", "SEDATION"],
+        "priority": "Routine",
+        "conductRemark": "Automated RIS procedure conducted cleanly without complications.",
+        "reportNotes": "Normal study. No significant abnormality detected.",
+        "resultType": "Normal"
+      },
+      "serviceOrders": {
+        "orderingPhysician": "Utkal Consultant",
+        "usernameKey": "service.doctor.username",
+        "passwordKey": "service.doctor.password",
+        "labCategory": "PATHOLOGY CHARGES",
+        "preferredLabItem": "",
+        "labItemQueries": ["LFT", "TSH", "RFT", "HAEMOGLOBIN", "ALBUMIN", "AMYLASE", "BILIRUBIN", "POTASSIUM", "ESR", "CBC"],
+        "radiologyCategory": "DIAGNOSTIC CHARGES",
+        "preferredRadiologyItem": "",
+        "radiologyItemQueries": ["ECG", "TMT", "CT SCAN", "MRI", "USG"],
+        "excludedItemCodes": ["UHLBHE089", "UHLBHE087", "UHLBHE044", "UHLBHP", "UHLBMI", "UHLBCT", "UHLBMO"],
+        "excludedKeywords": ["TC DC", "TC &ESR", "DC&ESR", "CONTRAST", "ANAESTHESIA", "SEDATION"],
+        "paymentMode": "Cash"
+      },
+      "directVisit": {
+        "specialization": "Cardiology",
+        "doctorSearch": "akash",
+        "doctorFullName": "Dr. Akash Doctor",
+        "usernameKey": "doctor.akash.username",
+        "passwordKey": "doctor.akash.password",
+        "payerType": "Selfpay",
+        "conductMode": "In Person",
+        "visitType": "First Visit",
+        "maxRegistrationFeeAttempts": 5
+      }
+    }
+  }
+}
