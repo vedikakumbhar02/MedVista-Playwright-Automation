@@ -74,7 +74,7 @@ utkal-medvista-playwright-framework/
 
 ### 1. Clone, Configure Credentials & Install Playwright Browser
 ```powershell
-git clone https://github.com/vedikakumbhar1002/MedVista-Playwright-Automation.git
+git clone https://github.com/vedikakumbhar02/MedVista-Playwright-Automation.git
 cd MedVista-Playwright-Automation
 git checkout develop
 

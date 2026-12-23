@@ -20,7 +20,7 @@ This repository is the **single centralized Playwright Java automation project**
 
 ### A. Initial Setup (One-Time on Your Windows Machine)
 ```powershell
-git clone https://github.com/vedikakumbhar1002/MedVista-Playwright-Automation.git
+git clone https://github.com/vedikakumbhar02/MedVista-Playwright-Automation.git
 cd MedVista-Playwright-Automation
 
 # Create your local credentials file (gitignored - NEVER commit .env)
