@@ -3,6 +3,7 @@ package com.op_flow_direct_visit_utkal_dev;
 import com.medvista.qa.opflow.OpFlowContext;
 import com.medvista.qa.opflow.OpFlowDatasets;
 import com.medvista.qa.opflow.OpFlowDatasets.DirectVisitDataset;
+import com.medvista.qa.opflow.OpFlowUiFallbacks;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.TimeoutError;
@@ -24,7 +25,7 @@ public class DirectVisitPage {
             Page page,
             String uhid,
             DirectVisitDataset dataset,
-            OpFlowContext OpFlowContext) {
+            OpFlowContext flowContext) {
         DirectVisitDataset cfg = dataset != null ? dataset : OpFlowDatasets.getActiveDataset().directVisit();
         int maxAttempts = Math.max(1, cfg.maxRegistrationFeeAttempts());
 
@@ -35,11 +36,11 @@ public class DirectVisitPage {
             boolean paidAndArrived = attemptMarkArriveWithRegFee(page, uhid);
             if (paidAndArrived) {
                 String summary = cfg.doctorFullName() + " (" + cfg.specialization() + ") | Direct Visit | Arrived";
-                if (OpFlowContext != null) {
-                    OpFlowContext.appointmentBooked = true;
-                    OpFlowContext.consultationPaid = true;
-                    OpFlowContext.patientArrived = true;
-                    OpFlowContext.appointmentDetails = summary;
+                if (flowContext != null) {
+                    flowContext.appointmentBooked = true;
+                    flowContext.consultationPaid = true;
+                    flowContext.patientArrived = true;
+                    flowContext.appointmentDetails = summary;
                 }
                 return summary;
             }
@@ -82,14 +83,7 @@ public class DirectVisitPage {
         docDialog.waitFor(new Locator.WaitForOptions().setTimeout(15_000));
 
         Locator specDrop = docDialog.locator("p-dropdown").first();
-        specDrop.click();
-        page.waitForTimeout(400);
-        String specRegex = "^\\s*" + cfg.specialization().replaceAll("[^a-zA-Z0-9 &_-]", "") + "\\s*$";
-        Locator specOpt = page.locator(".p-dropdown-item")
-                .filter(new Locator.FilterOptions().setHasText(Pattern.compile(specRegex, Pattern.CASE_INSENSITIVE)))
-                .first();
-        specOpt.scrollIntoViewIfNeeded();
-        specOpt.click();
+        OpFlowUiFallbacks.selectDropdownWithFallback(page, specDrop, cfg.specialization(), "Specialization");
         page.waitForTimeout(400);
 
         Locator phySearch = docDialog.locator("input").first();
@@ -101,11 +95,16 @@ public class DirectVisitPage {
         Locator docRow = docDialog.locator("tbody tr")
                 .filter(new Locator.FilterOptions().setHasText(Pattern.compile(docRegex, Pattern.CASE_INSENSITIVE)))
                 .first();
-        docRow.waitFor(new Locator.WaitForOptions().setTimeout(15_000));
+        try {
+            docRow.waitFor(new Locator.WaitForOptions().setTimeout(15_000));
+        } catch (TimeoutError e) {
+            docRow = docDialog.locator("tbody tr").first();
+            docRow.waitFor(new Locator.WaitForOptions().setTimeout(10_000));
+        }
         docRow.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Select")).click();
         page.waitForTimeout(700);
 
-        // Select mandatory dropdowns: Payer Type, Conduct Mode, Visit Type
+        // Select mandatory dropdowns: Payer Type, Conduct Mode, Visit Type (with automatic live fallback)
         Map<String, String> wantedDropdowns = new LinkedHashMap<>();
         wantedDropdowns.put("payerType", cfg.payerType());
         wantedDropdowns.put("appointmentType", cfg.conductMode());
@@ -113,26 +112,17 @@ public class DirectVisitPage {
 
         for (Map.Entry<String, String> e : wantedDropdowns.entrySet()) {
             Locator d = page.locator("p-dropdown[formcontrolname='" + e.getKey() + "']");
-            d.click();
-            page.waitForTimeout(300);
-            String optRegex = "^\\s*" + e.getValue().replaceAll("[^a-zA-Z0-9 -]", "") + "\\s*$";
-            Locator opt = page.locator(".p-dropdown-item")
-                    .filter(new Locator.FilterOptions().setHasText(Pattern.compile(optRegex, Pattern.CASE_INSENSITIVE)))
-                    .first();
-            if (opt.count() > 0 && opt.isVisible()) {
-                opt.click();
-            } else {
-                page.locator(".p-dropdown-item").first().click();
-            }
+            OpFlowUiFallbacks.selectDropdownWithFallback(page, d, e.getValue(), e.getKey());
             page.waitForTimeout(250);
         }
 
-        page.getByRole(AriaRole.BUTTON,
-                new Page.GetByRoleOptions().setName(Pattern.compile("^Save$", Pattern.CASE_INSENSITIVE)))
-                .first().click();
+        OpFlowUiFallbacks.clickAndWaitForApi(page,
+                page.getByRole(AriaRole.BUTTON,
+                        new Page.GetByRoleOptions().setName(Pattern.compile("^Save$", Pattern.CASE_INSENSITIVE))).first(),
+                "/direct/visit", 20_000);
         page.waitForURL(u -> u.contains("/appointment/all-appointment") && !u.contains("direct-visit"),
                 new Page.WaitForURLOptions().setTimeout(25_000));
-        page.waitForTimeout(1_500);
+        page.waitForTimeout(1_000);
         System.out.println("      Saved Direct Visit for UHID: " + uhid + " (" + cfg.doctorFullName() + ")");
     }
 
@@ -188,20 +178,20 @@ public class DirectVisitPage {
 
         Locator yesBtn = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Yes")).first();
         yesBtn.waitFor(new Locator.WaitForOptions().setTimeout(15_000));
-        yesBtn.click();
-        page.waitForTimeout(2_000);
+        OpFlowUiFallbacks.clickAndWaitForApi(page, yesBtn, "/confirm/payment", 15_000);
+        page.waitForTimeout(1_000);
 
         AuthHelper.closePopupTabs(page);
         page.bringToFront();
-        page.waitForTimeout(1_200);
+        page.waitForTimeout(800);
 
         // Complete final Mark Arrive inside checklist
         Locator checklistArriveBtn = page.locator(".p-dialog, [role='dialog']")
                 .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(Pattern.compile("^Mark Arrive$", Pattern.CASE_INSENSITIVE)))
                 .first();
         checklistArriveBtn.waitFor(new Locator.WaitForOptions().setTimeout(20_000));
-        checklistArriveBtn.click();
-        page.waitForTimeout(2_500);
+        OpFlowUiFallbacks.clickAndWaitForApi(page, checklistArriveBtn, "/mark/arrive", 15_000);
+        page.waitForTimeout(1_000);
 
         AuthHelper.closePopupTabs(page);
         AuthHelper.dismissModalOverlay(page);

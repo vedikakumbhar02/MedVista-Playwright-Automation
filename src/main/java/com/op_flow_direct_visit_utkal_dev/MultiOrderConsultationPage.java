@@ -5,6 +5,7 @@ import com.medvista.qa.opflow.OpFlowDatasets.ConsultationDataset;
 import com.medvista.qa.opflow.OpFlowDatasets.LabOrdersDataset;
 import com.medvista.qa.opflow.OpFlowDatasets.OpFlowDataset;
 import com.medvista.qa.opflow.OpFlowDatasets.RadiologyOrdersDataset;
+import com.medvista.qa.opflow.OpFlowUiFallbacks;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.TimeoutError;
@@ -29,12 +30,24 @@ public class MultiOrderConsultationPage {
         private final String labOrder;
         private final String medicationOrder;
         private final String radiologyOrder;
+
         public MultiOrderResult(String labOrder, String medicationOrder, String radiologyOrder) {
-            this.labOrder = labOrder; this.medicationOrder = medicationOrder; this.radiologyOrder = radiologyOrder;
+            this.labOrder = labOrder;
+            this.medicationOrder = medicationOrder;
+            this.radiologyOrder = radiologyOrder;
         }
-        public String labOrder() { return labOrder; }
-        public String medicationOrder() { return medicationOrder; }
-        public String radiologyOrder() { return radiologyOrder; }
+
+        public String labOrder() {
+            return labOrder;
+        }
+
+        public String medicationOrder() {
+            return medicationOrder;
+        }
+
+        public String radiologyOrder() {
+            return radiologyOrder;
+        }
     }
 
     public MultiOrderResult placeAllConsultationOrders(
@@ -42,7 +55,7 @@ public class MultiOrderConsultationPage {
             String uhid,
             OpFlowDataset dataset,
             Set<String> excludedMeds,
-            OpFlowContext OpFlowContext) {
+            OpFlowContext flowContext) {
         AuthHelper.openModuleFromHome(page, "Outpatient Consultation");
         page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Doctor Consultation Queue")).click();
 
@@ -69,23 +82,23 @@ public class MultiOrderConsultationPage {
 
         // 1. Add Lab Order (#PLAN_LO)
         String labOrder = addLabOrder(page, dataset.labOrders());
-        if (OpFlowContext != null) {
-            OpFlowContext.labOrderName = labOrder;
-            OpFlowContext.labOrdered = true;
+        if (flowContext != null) {
+            flowContext.labOrderName = labOrder;
+            flowContext.labOrdered = true;
         }
 
         // 2. Add Medication Order (#PLAN_MO)
         String medOrder = addMedicationOrder(page, dataset.consultation(), excludedMeds);
-        if (OpFlowContext != null) {
-            OpFlowContext.selectedMedication = medOrder;
-            OpFlowContext.medicationOrdered = true;
+        if (flowContext != null) {
+            flowContext.selectedMedication = medOrder;
+            flowContext.medicationOrdered = true;
         }
 
         // 3. Add Radiology Order (#PLAN_RO)
         String radOrder = addRadiologyOrder(page, dataset.radiologyOrders());
-        if (OpFlowContext != null) {
-            OpFlowContext.radiologyOrderName = radOrder;
-            OpFlowContext.radiologyOrdered = true;
+        if (flowContext != null) {
+            flowContext.radiologyOrderName = radOrder;
+            flowContext.radiologyOrdered = true;
         }
 
         // 4. Submit all orders via Order Basket -> Mark To Bill -> Continue -> Yes
@@ -131,20 +144,29 @@ public class MultiOrderConsultationPage {
     }
 
     private Locator waitForPatientRow(Page page, String uhid) {
-        Locator patientRow = page.getByRole(AriaRole.ROW, new Page.GetByRoleOptions().setName(Pattern.compile(uhid)))
+        Locator readyRow = page.getByRole(AriaRole.ROW, new Page.GetByRoleOptions().setName(Pattern.compile(uhid)))
+                .filter(new Locator.FilterOptions().setHas(
+                        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions()
+                                .setName(Pattern.compile("Start|Continue", Pattern.CASE_INSENSITIVE)))))
+                .first();
+        Locator anyRow = page.getByRole(AriaRole.ROW, new Page.GetByRoleOptions().setName(Pattern.compile(uhid)))
                 .first();
         Locator refreshBtn = page.locator("button:has(.pi-refresh), button[aria-label*='Refresh' i]").first();
         Locator clearSearchBtn = page.locator("header .pi-times, .layout-topbar .pi-times, button:has(.pi-times)")
                 .first();
         long deadline = System.currentTimeMillis() + 60_000;
-        while (!patientRow.isVisible()) {
+        while (!readyRow.isVisible()) {
             if (System.currentTimeMillis() >= deadline) {
-                patientRow.waitFor();
+                anyRow.waitFor();
                 break;
             }
             try {
-                patientRow.waitFor(new Locator.WaitForOptions().setTimeout(8_000));
+                readyRow.waitFor(new Locator.WaitForOptions().setTimeout(8_000));
             } catch (TimeoutError ignored) {
+                if (anyRow.isVisible() && anyRow.getByRole(AriaRole.BUTTON,
+                        new Locator.GetByRoleOptions().setName(Pattern.compile("Start|Continue", Pattern.CASE_INSENSITIVE))).count() > 0) {
+                    return anyRow;
+                }
                 if (clearSearchBtn.count() > 0 && clearSearchBtn.isVisible()) {
                     clearSearchBtn.click();
                     page.waitForTimeout(500);
@@ -155,7 +177,7 @@ public class MultiOrderConsultationPage {
                 page.waitForTimeout(1_000);
             }
         }
-        return patientRow;
+        return readyRow.isVisible() ? readyRow : anyRow;
     }
 
     private String addLabOrder(Page page, LabOrdersDataset cfg) {
@@ -244,8 +266,9 @@ public class MultiOrderConsultationPage {
         chosen.click();
 
         page.getByRole(AriaRole.COMBOBOX, new Page.GetByRoleOptions().setName("Select Frequency")).click();
-        page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(cfg.frequency()).setExact(true)).click();
-        page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(cfg.priority())).click();
+        OpFlowUiFallbacks.selectVisibleOptionWithFallback(page, cfg.frequency(), "Medication Frequency");
+        page.waitForTimeout(300);
+        OpFlowUiFallbacks.selectVisibleOptionWithFallback(page, cfg.priority(), "Medication Priority");
 
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(Pattern.compile("SaveExit"))).click();
         searchMedBox.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));

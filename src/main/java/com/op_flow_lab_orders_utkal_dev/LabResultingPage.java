@@ -18,13 +18,13 @@ public class LabResultingPage {
 
     private static final Pattern RANGE_PATTERN = Pattern.compile("<\\s*(\\d+(?:\\.\\d+)?)\\s+(\\d+(?:\\.\\d+)?)\\s*>");
 
-    public void receiveResultAndRelease(Page page, String uhid, String sampleNo, LabOrdersDataset dataset, OpFlowContext OpFlowContext) {
+    public void receiveResultAndRelease(Page page, String uhid, String sampleNo, LabOrdersDataset dataset, OpFlowContext flowContext) {
         LabOrdersDataset cfg = dataset != null ? dataset : OpFlowDatasets.getActiveDataset().labOrders();
         AuthHelper.openModuleFromHome(page, "Resulting & Reporting");
         page.waitForTimeout(2_000);
 
         // 1. Receive Sample At Lab (#/lab-result/internal-sample-receive)
-        if (OpFlowContext == null || !OpFlowContext.sampleReceived) {
+        if (flowContext == null || !flowContext.sampleReceived) {
             Locator barcodeInput = page.locator("input[placeholder='Barcode / Sample ID']").first();
             barcodeInput.waitFor();
             barcodeInput.fill(sampleNo);
@@ -48,15 +48,15 @@ public class LabResultingPage {
 
             page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Receive Sample(s)")).click();
             page.waitForTimeout(2_000);
-            if (OpFlowContext != null) {
-                OpFlowContext.sampleReceived = true;
+            if (flowContext != null) {
+                flowContext.sampleReceived = true;
             }
             System.out.println("      Received Sample at Lab: " + sampleNo);
         }
 
         // 2. Other Lab Resulting -> Resulting Queue -> Enter Results -> Complete Review- Send for Release Result
-        if (OpFlowContext == null || !OpFlowContext.labResultReleased) {
-            if (OpFlowContext == null || !OpFlowContext.labResultEntered) {
+        if (flowContext == null || !flowContext.labResultReleased) {
+            if (flowContext == null || !flowContext.labResultEntered) {
                 openLabMenu(page, "#/lab-result/resulting-q");
 
                 searchAndSelectRow(page, uhid, sampleNo);
@@ -76,8 +76,8 @@ public class LabResultingPage {
 
                 page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Complete Review- Send for Release Result")).click();
                 page.waitForURL(u -> u.contains("/lab-result/resulting-q"));
-                if (OpFlowContext != null) {
-                    OpFlowContext.labResultEntered = true;
+                if (flowContext != null) {
+                    flowContext.labResultEntered = true;
                 }
                 System.out.println("      Entered " + paramCount + " lab parameter results and sent for release.");
             }
@@ -116,8 +116,8 @@ public class LabResultingPage {
             openLabMenu(page, "#/lab-result/internal-released-result-q");
             Locator releasedRow = searchQueueRow(page, uhid, sampleNo);
             releasedRow.waitFor();
-            if (OpFlowContext != null) {
-                OpFlowContext.labResultReleased = true;
+            if (flowContext != null) {
+                flowContext.labResultReleased = true;
             }
             System.out.println("      Lab Result released & verified in Released Results: " + sampleNo);
         }

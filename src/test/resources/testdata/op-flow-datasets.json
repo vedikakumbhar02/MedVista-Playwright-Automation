@@ -18,12 +18,28 @@
     "maxAge": 65,
     "emailDomain": "medvista-qa.example.test",
     "firstNames": [
-      "Aarav", "Rohan", "Vikram", "Kabir", "Siddharth",
-      "Arjun", "Karthik", "Nikhil", "Rahul", "Aditya"
+      "Aarav",
+      "Rohan",
+      "Vikram",
+      "Kabir",
+      "Siddharth",
+      "Arjun",
+      "Karthik",
+      "Nikhil",
+      "Rahul",
+      "Aditya"
     ],
     "lastNames": [
-      "Sharma", "Patel", "Verma", "Reddy", "Nair",
-      "Singh", "Gupta", "Joshi", "Kulkarni", "Das"
+      "Sharma",
+      "Patel",
+      "Verma",
+      "Reddy",
+      "Nair",
+      "Singh",
+      "Gupta",
+      "Joshi",
+      "Kulkarni",
+      "Das"
     ]
   },
   "datasets": {
@@ -46,7 +62,13 @@
         "frequency": "once",
         "priority": "Routine",
         "duration": "5",
-        "medSearchFallbacks": ["para", "mac", "amox", "pan", "tab"]
+        "medSearchFallbacks": [
+          "para",
+          "mac",
+          "amox",
+          "pan",
+          "tab"
+        ]
       },
       "pharmacy": {
         "counter": "OP PHARMACY",
@@ -54,13 +76,42 @@
       },
       "fdmBilling": {
         "preferredBillItem": "",
-        "billItemQueries": ["para", "tab", "con", "inj"]
+        "billItemQueries": [
+          "para",
+          "tab",
+          "con",
+          "inj"
+        ]
       },
       "labOrders": {
         "preferredTest": "",
-        "testQueries": ["LFT", "TSH", "RFT", "HAEMOGLOBIN", "ALBUMIN", "AMYLASE", "BILIRUBIN", "POTASSIUM", "ESR", "CBC"],
-        "excludedTestCodes": ["UHLBHE089", "UHLBHE087", "UHLBHE044", "UHLBHP", "UHLBMI", "UHLBCT", "UHLBMO"],
-        "excludedKeywords": ["TC DC", "TC &ESR", "DC&ESR"],
+        "testQueries": [
+          "LFT",
+          "TSH",
+          "RFT",
+          "HAEMOGLOBIN",
+          "ALBUMIN",
+          "AMYLASE",
+          "BILIRUBIN",
+          "POTASSIUM",
+          "ESR",
+          "CBC"
+        ],
+        "excludedTestCodes": [
+          "UHLBHE089",
+          "UHLBHE087",
+          "UHLBHE044",
+          "UHLBHP",
+          "UHLBMI",
+          "UHLBCT",
+          "UHLBMO",
+          "UHLBBC260"
+        ],
+        "excludedKeywords": [
+          "TC DC",
+          "TC &ESR",
+          "DC&ESR"
+        ],
         "priority": "Routine",
         "collectionRemark": "Automated OP Lab Flow sample collected",
         "receiveComment": "Automated Lab Sample Receipt",
@@ -69,9 +120,19 @@
       },
       "radiologyOrders": {
         "preferredTest": "",
-        "testQueries": ["CT", "MRI", "ECG", "ULTRASOUND", "TMT"],
+        "testQueries": [
+          "CT",
+          "MRI",
+          "ECG",
+          "ULTRASOUND",
+          "TMT"
+        ],
         "excludedTestCodes": [],
-        "excludedKeywords": ["CONTRAST", "ANAESTHESIA", "SEDATION"],
+        "excludedKeywords": [
+          "CONTRAST",
+          "ANAESTHESIA",
+          "SEDATION"
+        ],
         "priority": "Routine",
         "conductRemark": "Automated RIS procedure conducted cleanly without complications.",
         "reportNotes": "Normal study. No significant abnormality detected.",
@@ -83,12 +144,44 @@
         "passwordKey": "service.doctor.password",
         "labCategory": "PATHOLOGY CHARGES",
         "preferredLabItem": "",
-        "labItemQueries": ["LFT", "TSH", "RFT", "HAEMOGLOBIN", "ALBUMIN", "AMYLASE", "BILIRUBIN", "POTASSIUM", "ESR", "CBC"],
+        "labItemQueries": [
+          "LFT",
+          "TSH",
+          "RFT",
+          "HAEMOGLOBIN",
+          "ALBUMIN",
+          "AMYLASE",
+          "BILIRUBIN",
+          "POTASSIUM",
+          "ESR",
+          "CBC"
+        ],
         "radiologyCategory": "DIAGNOSTIC CHARGES",
         "preferredRadiologyItem": "",
-        "radiologyItemQueries": ["ECG", "TMT", "CT SCAN", "MRI", "USG"],
-        "excludedItemCodes": ["UHLBHE089", "UHLBHE087", "UHLBHE044", "UHLBHP", "UHLBMI", "UHLBCT", "UHLBMO"],
-        "excludedKeywords": ["TC DC", "TC &ESR", "DC&ESR", "CONTRAST", "ANAESTHESIA", "SEDATION"],
+        "radiologyItemQueries": [
+          "ECG",
+          "TMT",
+          "CT SCAN",
+          "MRI",
+          "USG"
+        ],
+        "excludedItemCodes": [
+          "UHLBHE089",
+          "UHLBHE087",
+          "UHLBHE044",
+          "UHLBHP",
+          "UHLBMI",
+          "UHLBCT",
+          "UHLBMO"
+        ],
+        "excludedKeywords": [
+          "TC DC",
+          "TC &ESR",
+          "DC&ESR",
+          "CONTRAST",
+          "ANAESTHESIA",
+          "SEDATION"
+        ],
         "paymentMode": "Cash"
       },
       "directVisit": {
@@ -101,6 +194,84 @@
         "conductMode": "In Person",
         "visitType": "First Visit",
         "maxRegistrationFeeAttempts": 5
+      },
+      "directVisitExistingPatient": {
+        "existingPatientUhid": "",
+        "existingPatientQueries": [
+          "2026059",
+          "202605",
+          "2026",
+          "Aarav",
+          "Rohan",
+          "Nikhil",
+          "Rahul"
+        ],
+        "specialization": "Cardiology",
+        "doctorSearch": "akash",
+        "doctorFullName": "Dr. Akash Doctor",
+        "usernameKey": "doctor.akash.username",
+        "passwordKey": "doctor.akash.password",
+        "payerType": "Selfpay",
+        "conductMode": "In Person",
+        "visitType": "Follow Up Visit",
+        "requireRegistrationFee": false,
+        "maxRegistrationFeeAttempts": 2
+      },
+      "serviceOrdersExistingPatient": {
+        "existingPatientUhid": "",
+        "existingPatientQueries": [
+          "2026059",
+          "202605",
+          "2026",
+          "Aarav",
+          "Rohan",
+          "Nikhil",
+          "Rahul"
+        ],
+        "orderingPhysician": "Utkal Consultant",
+        "usernameKey": "service.doctor.username",
+        "passwordKey": "service.doctor.password",
+        "labCategory": "PATHOLOGY CHARGES",
+        "preferredLabItem": "",
+        "labItemQueries": [
+          "LFT",
+          "TSH",
+          "RFT",
+          "HAEMOGLOBIN",
+          "ALBUMIN",
+          "AMYLASE",
+          "BILIRUBIN",
+          "POTASSIUM",
+          "ESR",
+          "CBC"
+        ],
+        "radiologyCategory": "DIAGNOSTIC CHARGES",
+        "preferredRadiologyItem": "",
+        "radiologyItemQueries": [
+          "ECG",
+          "TMT",
+          "CT SCAN",
+          "MRI",
+          "USG"
+        ],
+        "excludedItemCodes": [
+          "UHLBHE089",
+          "UHLBHE087",
+          "UHLBHE044",
+          "UHLBHP",
+          "UHLBMI",
+          "UHLBCT",
+          "UHLBMO"
+        ],
+        "excludedKeywords": [
+          "TC DC",
+          "TC &ESR",
+          "DC&ESR",
+          "CONTRAST",
+          "ANAESTHESIA",
+          "SEDATION"
+        ],
+        "paymentMode": "Cash"
       }
     },
     "akash": {
@@ -122,7 +293,12 @@
         "frequency": "once",
         "priority": "Routine",
         "duration": "5",
-        "medSearchFallbacks": ["tab", "para", "pan", "cap"]
+        "medSearchFallbacks": [
+          "tab",
+          "para",
+          "pan",
+          "cap"
+        ]
       },
       "pharmacy": {
         "counter": "OP PHARMACY",
@@ -130,13 +306,41 @@
       },
       "fdmBilling": {
         "preferredBillItem": "",
-        "billItemQueries": ["con", "para", "tab"]
+        "billItemQueries": [
+          "con",
+          "para",
+          "tab"
+        ]
       },
       "labOrders": {
         "preferredTest": "",
-        "testQueries": ["LFT", "TSH", "RFT", "HAEMOGLOBIN", "ALBUMIN", "AMYLASE", "BILIRUBIN", "POTASSIUM", "ESR", "CBC"],
-        "excludedTestCodes": ["UHLBHE089", "UHLBHE087", "UHLBHE044", "UHLBHP", "UHLBMI", "UHLBCT", "UHLBMO"],
-        "excludedKeywords": ["TC DC", "TC &ESR", "DC&ESR"],
+        "testQueries": [
+          "LFT",
+          "TSH",
+          "RFT",
+          "HAEMOGLOBIN",
+          "ALBUMIN",
+          "AMYLASE",
+          "BILIRUBIN",
+          "POTASSIUM",
+          "ESR",
+          "CBC"
+        ],
+        "excludedTestCodes": [
+          "UHLBHE089",
+          "UHLBHE087",
+          "UHLBHE044",
+          "UHLBHP",
+          "UHLBMI",
+          "UHLBCT",
+          "UHLBMO",
+          "UHLBBC260"
+        ],
+        "excludedKeywords": [
+          "TC DC",
+          "TC &ESR",
+          "DC&ESR"
+        ],
         "priority": "Routine",
         "collectionRemark": "Automated OP Lab Flow sample collected",
         "receiveComment": "Automated Lab Sample Receipt",
@@ -145,9 +349,19 @@
       },
       "radiologyOrders": {
         "preferredTest": "",
-        "testQueries": ["CT", "MRI", "ECG", "ULTRASOUND", "TMT"],
+        "testQueries": [
+          "CT",
+          "MRI",
+          "ECG",
+          "ULTRASOUND",
+          "TMT"
+        ],
         "excludedTestCodes": [],
-        "excludedKeywords": ["CONTRAST", "ANAESTHESIA", "SEDATION"],
+        "excludedKeywords": [
+          "CONTRAST",
+          "ANAESTHESIA",
+          "SEDATION"
+        ],
         "priority": "Routine",
         "conductRemark": "Automated RIS procedure conducted cleanly without complications.",
         "reportNotes": "Normal study. No significant abnormality detected.",
@@ -159,12 +373,44 @@
         "passwordKey": "service.doctor.password",
         "labCategory": "PATHOLOGY CHARGES",
         "preferredLabItem": "",
-        "labItemQueries": ["LFT", "TSH", "RFT", "HAEMOGLOBIN", "ALBUMIN", "AMYLASE", "BILIRUBIN", "POTASSIUM", "ESR", "CBC"],
+        "labItemQueries": [
+          "LFT",
+          "TSH",
+          "RFT",
+          "HAEMOGLOBIN",
+          "ALBUMIN",
+          "AMYLASE",
+          "BILIRUBIN",
+          "POTASSIUM",
+          "ESR",
+          "CBC"
+        ],
         "radiologyCategory": "DIAGNOSTIC CHARGES",
         "preferredRadiologyItem": "",
-        "radiologyItemQueries": ["ECG", "TMT", "CT SCAN", "MRI", "USG"],
-        "excludedItemCodes": ["UHLBHE089", "UHLBHE087", "UHLBHE044", "UHLBHP", "UHLBMI", "UHLBCT", "UHLBMO"],
-        "excludedKeywords": ["TC DC", "TC &ESR", "DC&ESR", "CONTRAST", "ANAESTHESIA", "SEDATION"],
+        "radiologyItemQueries": [
+          "ECG",
+          "TMT",
+          "CT SCAN",
+          "MRI",
+          "USG"
+        ],
+        "excludedItemCodes": [
+          "UHLBHE089",
+          "UHLBHE087",
+          "UHLBHE044",
+          "UHLBHP",
+          "UHLBMI",
+          "UHLBCT",
+          "UHLBMO"
+        ],
+        "excludedKeywords": [
+          "TC DC",
+          "TC &ESR",
+          "DC&ESR",
+          "CONTRAST",
+          "ANAESTHESIA",
+          "SEDATION"
+        ],
         "paymentMode": "Cash"
       },
       "directVisit": {
@@ -177,6 +423,84 @@
         "conductMode": "In Person",
         "visitType": "First Visit",
         "maxRegistrationFeeAttempts": 5
+      },
+      "directVisitExistingPatient": {
+        "existingPatientUhid": "",
+        "existingPatientQueries": [
+          "2026059",
+          "202605",
+          "2026",
+          "Aarav",
+          "Rohan",
+          "Nikhil",
+          "Rahul"
+        ],
+        "specialization": "Cardiology",
+        "doctorSearch": "akash",
+        "doctorFullName": "Dr. Akash Doctor",
+        "usernameKey": "doctor.akash.username",
+        "passwordKey": "doctor.akash.password",
+        "payerType": "Selfpay",
+        "conductMode": "In Person",
+        "visitType": "Follow Up Visit",
+        "requireRegistrationFee": false,
+        "maxRegistrationFeeAttempts": 2
+      },
+      "serviceOrdersExistingPatient": {
+        "existingPatientUhid": "",
+        "existingPatientQueries": [
+          "2026059",
+          "202605",
+          "2026",
+          "Aarav",
+          "Rohan",
+          "Nikhil",
+          "Rahul"
+        ],
+        "orderingPhysician": "Utkal Consultant",
+        "usernameKey": "service.doctor.username",
+        "passwordKey": "service.doctor.password",
+        "labCategory": "PATHOLOGY CHARGES",
+        "preferredLabItem": "",
+        "labItemQueries": [
+          "LFT",
+          "TSH",
+          "RFT",
+          "HAEMOGLOBIN",
+          "ALBUMIN",
+          "AMYLASE",
+          "BILIRUBIN",
+          "POTASSIUM",
+          "ESR",
+          "CBC"
+        ],
+        "radiologyCategory": "DIAGNOSTIC CHARGES",
+        "preferredRadiologyItem": "",
+        "radiologyItemQueries": [
+          "ECG",
+          "TMT",
+          "CT SCAN",
+          "MRI",
+          "USG"
+        ],
+        "excludedItemCodes": [
+          "UHLBHE089",
+          "UHLBHE087",
+          "UHLBHE044",
+          "UHLBHP",
+          "UHLBMI",
+          "UHLBCT",
+          "UHLBMO"
+        ],
+        "excludedKeywords": [
+          "TC DC",
+          "TC &ESR",
+          "DC&ESR",
+          "CONTRAST",
+          "ANAESTHESIA",
+          "SEDATION"
+        ],
+        "paymentMode": "Cash"
       }
     }
   }

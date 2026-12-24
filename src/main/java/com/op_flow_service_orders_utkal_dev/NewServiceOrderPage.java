@@ -3,6 +3,7 @@ package com.op_flow_service_orders_utkal_dev;
 import com.medvista.qa.opflow.OpFlowContext;
 import com.medvista.qa.opflow.OpFlowDatasets;
 import com.medvista.qa.opflow.OpFlowDatasets.ServiceOrdersDataset;
+import com.medvista.qa.opflow.OpFlowUiFallbacks;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.TimeoutError;
@@ -33,43 +34,35 @@ public class NewServiceOrderPage {
     public static final class OrderedServicePair {
         private final String labItem;
         private final String radiologyItem;
+
         public OrderedServicePair(String labItem, String radiologyItem) {
-            this.labItem = labItem; this.radiologyItem = radiologyItem;
+            this.labItem = labItem;
+            this.radiologyItem = radiologyItem;
         }
-        public String labItem() { return labItem; }
-        public String radiologyItem() { return radiologyItem; }
+
+        public String labItem() {
+            return labItem;
+        }
+
+        public String radiologyItem() {
+            return radiologyItem;
+        }
     }
 
-    public String registerAndSelectPatient(Page page, PatientData data, OpFlowContext OpFlowContext) {
+    public String registerAndSelectPatient(Page page, PatientData data, OpFlowContext flowContext) {
         openNewServiceOrderSearchPage(page);
 
         Locator firstName = page.locator("#firstName").first();
         firstName.waitFor(new Locator.WaitForOptions().setTimeout(20_000));
 
-        // Salutation
+        // Salutation & Gender with automatic live fallback
         Locator salDrop = page.locator("p-dropdown#salutation, p-dropdown").first();
-        salDrop.click();
-        page.waitForTimeout(300);
-        String safeTitleRegex = data.title.replaceAll("[^a-zA-Z0-9 .]", "").replace(".", "\\.");
-        Locator salOpt = page.locator(".p-dropdown-item")
-                .filter(new Locator.FilterOptions().setHasText(
-                        Pattern.compile("^\\s*" + safeTitleRegex + "\\s*$", Pattern.CASE_INSENSITIVE)));
-        if (salOpt.count() > 0 && salOpt.first().isVisible()) {
-            salOpt.first().click();
-        } else {
-            page.locator(".p-dropdown-item").filter(new Locator.FilterOptions().setHasText(Pattern.compile("^\\s*Mr\\.\\s*$"))).first().click();
-        }
+        OpFlowUiFallbacks.selectDropdownWithFallback(page, salDrop, data.title, "Salutation");
 
         firstName.fill(data.firstName);
         page.locator("#lastName").fill(data.lastName);
 
-        // Gender
-        page.locator("p-dropdown#gender").click();
-        page.waitForTimeout(300);
-        page.locator(".p-dropdown-item")
-                .filter(new Locator.FilterOptions().setHasText(
-                        Pattern.compile("^\\s*" + data.gender.replaceAll("[^a-zA-Z]", "") + "\\s*$", Pattern.CASE_INSENSITIVE)))
-                .first().click();
+        OpFlowUiFallbacks.selectDropdownWithFallback(page, page.locator("p-dropdown#gender"), data.gender, "Gender");
 
         // Compute dynamic DOB DD/MM/YYYY from synthetic age
         int ageYears = 30;
@@ -102,8 +95,8 @@ public class NewServiceOrderPage {
             throw new IllegalStateException("Could not extract generated UHID after Add New. Row text: " + rowText);
         }
         String uhid = m.group(1);
-        if (OpFlowContext != null) {
-            OpFlowContext.recordPatient(uhid, OpFlowContext.patientId);
+        if (flowContext != null) {
+            flowContext.recordPatient(uhid, flowContext.patientId);
         }
 
         patientRow.click();
@@ -135,30 +128,24 @@ public class NewServiceOrderPage {
             Page page,
             String uhid,
             ServiceOrdersDataset dataset,
-            OpFlowContext OpFlowContext) {
+            OpFlowContext flowContext) {
         ServiceOrdersDataset cfg = dataset != null ? dataset : OpFlowDatasets.getActiveDataset().serviceOrders();
 
         if (!page.url().contains("/new-service-order/ordering/service-orders")) {
             openExistingPatientOrder(page, uhid);
         }
 
-        // 1. Select Ordering Physician (backend search works reliably on single name token)
+        // 1. Select Ordering Physician (backend search works reliably on single name token + live autocomplete fallback)
         Locator phyInput = page.locator("input[placeholder='Type name to search physicians']").first();
         phyInput.waitFor(new Locator.WaitForOptions().setTimeout(20_000));
         phyInput.click();
         String fullTarget = cfg.orderingPhysician().trim();
         String searchQuery = fullTarget.contains(" ") ? fullTarget.split("\\s+")[0] : fullTarget;
         phyInput.fill(searchQuery);
-        String matchRegex = fullTarget.replaceAll("[^a-zA-Z0-9 .]", "").replace(".", "\\.").replaceAll("\\s+", "\\\\s+");
-        Locator phyOption = page.locator(".p-autocomplete-item, li[role='option']")
-                .filter(new Locator.FilterOptions().setHasText(Pattern.compile(matchRegex, Pattern.CASE_INSENSITIVE)))
-                .first();
-        phyOption.waitFor(new Locator.WaitForOptions().setTimeout(15_000));
-        String phySelectedText = phyOption.innerText().replaceAll("\\s+", " ").trim();
-        if (phySelectedText.toLowerCase().contains("no physicians")) {
-            throw new IllegalStateException("Ordering physician not found for query '" + searchQuery + "': " + phySelectedText);
+        String phySelectedText = OpFlowUiFallbacks.selectAutocompleteWithFallback(page, fullTarget, "Ordering Physician");
+        if (phySelectedText.isEmpty()) {
+            throw new IllegalStateException("Ordering physician not found for query '" + searchQuery + "'");
         }
-        phyOption.click();
         page.waitForTimeout(600);
         System.out.println("      Selected Ordering Physician: " + phySelectedText);
 
@@ -214,12 +201,12 @@ public class NewServiceOrderPage {
         page.waitForTimeout(1_500);
         AuthHelper.closePopupTabs(page);
 
-        if (OpFlowContext != null) {
-            OpFlowContext.labOrderName = addedLab;
-            OpFlowContext.radiologyOrderName = addedRad;
-            OpFlowContext.labOrdered = true;
-            OpFlowContext.radiologyOrdered = true;
-            OpFlowContext.fdmBilled = true;
+        if (flowContext != null) {
+            flowContext.labOrderName = addedLab;
+            flowContext.radiologyOrderName = addedRad;
+            flowContext.labOrdered = true;
+            flowContext.radiologyOrdered = true;
+            flowContext.fdmBilled = true;
         }
         System.out.println("      Committed Service Order Bill for UHID " + uhid + " | Lab: " + addedLab + " | Radiology: " + addedRad);
         return new OrderedServicePair(addedLab, addedRad);
@@ -269,12 +256,8 @@ public class NewServiceOrderPage {
         catInput.click();
         catInput.fill(categoryName);
         page.waitForTimeout(600);
-        Locator catOpt = page.locator(".p-autocomplete-item, li[role='option']")
-                .filter(new Locator.FilterOptions().setHasText(categoryName))
-                .first();
-        if (catOpt.count() > 0 && catOpt.isVisible()) {
-            catOpt.click();
-        } else {
+        String chosenCategory = OpFlowUiFallbacks.selectAutocompleteWithFallback(page, categoryName, "Service Category");
+        if (chosenCategory.isEmpty()) {
             catInput.press("Enter");
         }
         page.waitForTimeout(800);

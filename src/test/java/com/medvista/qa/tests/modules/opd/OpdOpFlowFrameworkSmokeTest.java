@@ -32,6 +32,11 @@ public class OpdOpFlowFrameworkSmokeTest extends TestNgBaseTest {
         assertThat(def.doctor().search()).isEqualTo("Bhuvi");
         assertThat(def.directVisit().specialization()).isEqualTo("Cardiology");
         assertThat(def.directVisit().doctorSearch()).isEqualTo("akash");
+        assertThat(def.directVisitExistingPatient().specialization()).isEqualTo("Cardiology");
+        assertThat(def.directVisitExistingPatient().existingPatientQueries()).isNotEmpty();
+        assertThat(def.directVisitExistingPatient().requireRegistrationFee()).isFalse();
+        assertThat(def.serviceOrdersExistingPatient().orderingPhysician()).isEqualTo("Utkal Consultant");
+        assertThat(def.serviceOrdersExistingPatient().existingPatientQueries()).isNotEmpty();
         assertThat(akash.name()).isEqualTo("akash");
         assertThat(def.labOrders().testQueries()).isNotEmpty();
         assertThat(def.radiologyOrders().testQueries()).isNotEmpty();
@@ -53,5 +58,9 @@ public class OpdOpFlowFrameworkSmokeTest extends TestNgBaseTest {
         String masked = OpFlowNetworkInspector.sanitizeBody(
                 "{\"password\":\"sample-secret\",\"access_token\":\"abc\",\"patientName\":\"Test Patient\"}");
         assertThat(masked).doesNotContain("sample-secret").doesNotContain("Test Patient");
+
+        ctx.sampleNumber = "SN9999";
+        ctx.radiologyReportReleased = true;
+        com.medvista.qa.opflow.OpFlowMasterDataResolver.assertFlowIntegrity(ctx, new OpFlowNetworkInspector(ctx), true, true);
     }
 }
