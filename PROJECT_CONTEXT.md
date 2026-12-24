@@ -14,6 +14,7 @@ Plaintext passwords and tokens are **never** stored in source files, YAML config
 | `UserRole.ADMIN` | Registration, Admission, Billing Verification, Dept Clearance, Final Discharge & Bed Cleanup | `MEDVISTA_ADMIN_USER`, `MEDVISTA_ADMIN_PASS` |
 | `UserRole.NURSE` | Arrival Pending, Nursing Admission Assessment, Admitted Status, Clinical Case Sheet UI | `MEDVISTA_NURSE_USER`, `MEDVISTA_NURSE_PASS` |
 | `UserRole.DOCTOR` | Initiate Discharge, Order Reconciliation, Clinical Discharge, Ready to Bill UI | `MEDVISTA_DOCTOR_USER`, `MEDVISTA_DOCTOR_PASS` |
+| `UserRole.PHARMACY` | Pharmacy Dispensing, Store Clearance, Inventory / Pharmacy Workflows | `MEDVISTA_PHARMACY_USER`, `MEDVISTA_PHARMACY_PASS` |
 
 Runtime safety guards:
 - `@RequiresMutationAllowance` skips mutating E2E tests unless `-DallowMutations=true` (or `-Pe2e`) is passed explicitly.

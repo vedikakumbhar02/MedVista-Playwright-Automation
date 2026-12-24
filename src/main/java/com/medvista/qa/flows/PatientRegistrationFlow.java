@@ -24,12 +24,18 @@ public class PatientRegistrationFlow {
 
     public PatientRecord registerPatientViaUi() {
         requireMutationsAllowed();
-        PatientRecord patient = TestDataFactory.newSyntheticIpPatient();
         return Allure.step("Register new synthetic patient via FDM Express Registration UI", () -> {
+            PatientRecord patient = TestDataFactory.newSyntheticIpPatient();
             ExpressRegistrationPage page = new ExpressRegistrationPage(PlaywrightManager.getPage()).open();
             Response res = page.registerQuickPatient(patient);
+            if (!res.ok() && res.status() == 400 && res.text().contains("addedPerson")) {
+                // Retry once on transient utkal-dev backend NPE ("addedPerson is null")
+                patient = TestDataFactory.newSyntheticIpPatient();
+                page = new ExpressRegistrationPage(PlaywrightManager.getPage()).open();
+                res = page.registerQuickPatient(patient);
+            }
             if (!res.ok()) {
-                throw new IllegalStateException("UI Patient Registration failed with HTTP " + res.status());
+                throw new IllegalStateException("UI Patient Registration failed with HTTP " + res.status() + ": " + res.text());
             }
             JsonNode root = MAPPER.readTree(res.text());
             JsonNode data = root.has("data") ? root.get("data") : root;

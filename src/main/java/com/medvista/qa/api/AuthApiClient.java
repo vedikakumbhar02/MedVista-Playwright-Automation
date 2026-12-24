@@ -39,7 +39,31 @@ public class AuthApiClient {
         payload.put("username", username);
         payload.put("password", passwordBase64);
 
-        JsonNode root = client.postJson(env.endpointPath("login"), payload);
+        JsonNode root = null;
+        ApiException lastErr = null;
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            try {
+                root = client.postJson(env.endpointPath("login"), payload);
+                lastErr = null;
+                break;
+            } catch (ApiException e) {
+                lastErr = e;
+                String msg = e.getMessage() != null ? e.getMessage() : "";
+                if (attempt < 3 && msg.contains("access_token cannot be null")) {
+                    try {
+                        Thread.sleep(1_500L * attempt);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        throw e;
+                    }
+                    continue;
+                }
+                throw e;
+            }
+        }
+        if (root == null) {
+            throw lastErr != null ? lastErr : new IllegalStateException("Login failed with empty response");
+        }
         JsonNode tokenNode = root.has("token") ? root.get("token") : root;
         try {
             AuthToken token = ApiClient.JSON.treeToValue(tokenNode, AuthToken.class);

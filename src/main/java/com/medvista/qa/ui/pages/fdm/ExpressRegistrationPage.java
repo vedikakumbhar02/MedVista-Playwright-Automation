@@ -76,7 +76,19 @@ public class ExpressRegistrationPage extends BasePage {
                 mobileInput.fill(patient.getMobile());
                 mobileInput.press("Tab");
             }
-            Response res = runAndWaitForApi("/core/patient/op/quick/register", registerBtn::click);
+            Response res = runAndWaitForApi("/core/patient/op/quick/register", () -> {
+                registerBtn.click();
+                Locator continueBtn = page.getByRole(AriaRole.BUTTON,
+                        new Page.GetByRoleOptions().setName("Continue With New Registration").setExact(false)).first();
+                try {
+                    continueBtn.waitFor(new Locator.WaitForOptions().setTimeout(3_000));
+                    if (continueBtn.isVisible()) {
+                        continueBtn.click();
+                    }
+                } catch (Exception ignored) {
+                    // No duplicate-match modal shown; registration proceeds directly.
+                }
+            });
             waitForAngularSettled();
             return res;
         });

@@ -37,4 +37,14 @@ public class PharmacyModuleTest extends TestNgBaseTest {
             assertThat(data.size()).isGreaterThan(0);
         }
     }
+
+    @Test(groups = {"regression", "pharmacy", "rbac", "readonly"},
+            description = "Verify Pharmacy role authenticates cleanly and resolves user profile")
+    @Severity(SeverityLevel.CRITICAL)
+    public void shouldAuthenticatePharmacyRoleProfile() {
+        requireRoles(UserRole.PHARMACY);
+        UserProfile profile = authFlow.fetchAuthenticatedProfile(UserRole.PHARMACY);
+        assertThat(profile.getCoreUserId()).isPositive();
+        assertThat(profile.getRoleCodes()).isNotEmpty();
+    }
 }

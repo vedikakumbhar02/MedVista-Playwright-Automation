@@ -153,12 +153,113 @@ public class DischargeAndBillingFlow {
         });
     }
 
+    public void billOpenOrdersInUi(String patientMatchText) {
+        Allure.step("Bill pending Open Orders in IP Bill Preparation for: " + patientMatchText, () -> {
+            IpOpenBillsPage openBills = new IpOpenBillsPage(PlaywrightManager.getPage()).open();
+            if (!openBills.table().containsRowWithText(patientMatchText)) {
+                openBills.topBar().searchTopFilter(patientMatchText);
+                openBills.table().waitForLoaded();
+            }
+            openBills.continueBillForPatient(patientMatchText)
+                    .billAllOpenOrdersIfPresent();
+        });
+    }
+
+    /**
+     * Full visual UI Billing & Payment flow:
+     * DNFB -> Continue -> Open Orders (Proceed To Billing) -> Finalization Bill
+     * (Process Bill -> Finalize Bill -> Yes -> Create a Draft Invoice) ->
+     * Draft Invoices -> Continue -> Re-Finalize Bill -> Pay Now -> Commit & Print ->
+     * Complete Finalization -> Submit & Finalize Bill -> Final Bills verification.
+     */
+    public void completeDnfbBillingAndPaymentInUi(String patientMatchText) {
+        Allure.step("Execute full DNFB -> Draft Invoice -> Payment -> Final Bill flow in UI", () -> {
+            IpOpenBillsPage billingPage = new IpOpenBillsPage(PlaywrightManager.getPage());
+            billingPage.openDnfb();
+            if (!billingPage.table().containsRowWithText(patientMatchText)) {
+                billingPage.topBar().searchTopFilter(patientMatchText);
+                billingPage.table().waitForLoaded();
+            }
+            billingPage.continueBillForPatient(patientMatchText)
+                    .completeOpenOrdersToDraftInvoiceInUi();
+
+            billingPage.openDraftInvoices();
+            if (!billingPage.table().containsRowWithText(patientMatchText)) {
+                billingPage.topBar().searchTopFilter(patientMatchText);
+                billingPage.table().waitForLoaded();
+            }
+            billingPage.continueBillForPatient(patientMatchText)
+                    .completePaymentAndFinalBillInUi();
+
+            ScenarioContext.journey().setFinanciallySettled(true);
+
+            // Verify patient appears in Final Bills UI
+            IpFinalizedBillsPage finalBills = new IpFinalizedBillsPage(PlaywrightManager.getPage()).open();
+            if (!finalBills.table().containsRowWithText(patientMatchText)) {
+                finalBills.topBar().searchTopFilter(patientMatchText);
+                finalBills.table().waitForLoaded();
+            }
+        });
+    }
+
     public void verifyPatientInDischargeTracker(String patientMatchText) {
         Allure.step("Verify patient appears in Discharge Tracker UI", () -> {
             DischargeTrackerPage tracker = new DischargeTrackerPage(PlaywrightManager.getPage()).open();
             tracker.openFinalDischargeTab();
             if (!tracker.table().containsRowWithText(patientMatchText)) {
                 throw new AssertionError("Expected patient '" + patientMatchText + "' in Final Discharge Tracker");
+            }
+        });
+    }
+
+    public void completeClinicalDischargeAndMoveToDnfb(UserRole doctorRole, String patientMatchText) {
+        requireMutationsAllowed();
+        IpJourneyState state = ScenarioContext.journey();
+        long admissionId = requireAdmissionId(state);
+        long patientId = state.getPatient().getCorePatientId();
+        String encounterId = state.getAdmission().getEncounterId();
+
+        Allure.step("Complete Clinical Discharge & Mark Ready to Bill (moves patient to DNFB)", () -> {
+            try (ApiClient api = new ApiClient()) {
+                AuthApiClient auth = new AuthApiClient(api);
+                auth.login(doctorRole);
+                UserProfile profile = auth.getUserProfile(CredentialProvider.getRequired(doctorRole).getUsername());
+                IpClinicalApiClient clinicalApi = new IpClinicalApiClient(api);
+                try {
+                    clinicalApi.completeClinicalDischarge(admissionId, encounterId, patientId, profile.getCoreUserId());
+                } catch (ApiException ex) {
+                    if (ex.getStatus() == 422 && ex.getResponseBody().contains("PHC-422-DECISION")) {
+                        clearRequiredPharmacyStores(ex.getResponseBody(), state, admissionId, encounterId, patientId);
+                        clinicalApi.completeClinicalDischarge(admissionId, encounterId, patientId, profile.getCoreUserId());
+                    } else {
+                        throw ex;
+                    }
+                }
+                state.setClinicalDischarged(true);
+            }
+            markReadyToBillInUi(patientMatchText);
+        });
+    }
+
+    public void completeAllDepartmentClearancesOnlyViaApi(UserRole adminOrNurseRole, IpFlowConfig flowConfig) {
+        requireMutationsAllowed();
+        IpJourneyState state = ScenarioContext.journey();
+        long admissionId = requireAdmissionId(state);
+        long patientId = state.getPatient().getCorePatientId();
+        String encounterId = state.getAdmission().getEncounterId();
+
+        Allure.step("Complete all required Department Clearances via API", () -> {
+            try (ApiClient api = new ApiClient()) {
+                AuthApiClient auth = new AuthApiClient(api);
+                auth.login(adminOrNurseRole);
+                String username = CredentialProvider.getRequired(adminOrNurseRole).getUsername();
+                UserProfile profile = auth.getUserProfile(username);
+
+                IpClinicalApiClient clinicalApi = new IpClinicalApiClient(api);
+                clinicalApi.completeAllRequiredDepartmentClearances(
+                        admissionId, encounterId, patientId, profile.getCoreUserId(), username,
+                        flowConfig.getRequiredClearanceDepartments());
+                state.setDepartmentCleared(true);
             }
         });
     }

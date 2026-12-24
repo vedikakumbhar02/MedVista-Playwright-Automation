@@ -55,8 +55,23 @@ public class IpOpenBillsPage extends BasePage {
 
     public IpBillPreparationPage continueBillForPatient(String patientMatchText) {
         return Allure.step("Open IP Bill Preparation for: " + patientMatchText, () -> {
-            table.clickRowActionButton(patientMatchText, "Continue");
-            waitForRouteHash("ip-bill-preparation");
+            Locator row = page.locator("p-table:visible").first()
+                    .locator("tbody tr")
+                    .filter(new Locator.FilterOptions().setHasText(patientMatchText))
+                    .first();
+            row.waitFor(new Locator.WaitForOptions().setTimeout(10_000));
+            Locator rowContinue = row.getByRole(AriaRole.BUTTON,
+                    new Locator.GetByRoleOptions().setName("Continue").setExact(false)).first();
+            if (rowContinue.count() > 0 && rowContinue.isVisible()) {
+                rowContinue.click();
+            } else {
+                // DNFB and Draft Invoices select the row first, then enable the top/bottom Continue button
+                row.click();
+                waitForAngularSettled();
+                page.getByRole(AriaRole.BUTTON,
+                        new Page.GetByRoleOptions().setName("Continue").setExact(false)).first().click();
+            }
+            waitForAngularSettled();
             return new IpBillPreparationPage(page);
         });
     }

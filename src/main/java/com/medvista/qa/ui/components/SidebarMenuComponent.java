@@ -38,8 +38,15 @@ public class SidebarMenuComponent extends BaseComponent {
         if (expandedSidebar.count() > 0 && expandedSidebar.first().isVisible()) {
             double width = expandedSidebar.first().boundingBox() != null
                     ? expandedSidebar.first().boundingBox().width : 0;
-            if (width > 120 && menuToggle.count() > 0) {
-                menuToggle.click();
+            if (width > 120) {
+                if (menuToggle.isVisible()) {
+                    menuToggle.click();
+                } else {
+                    Locator sidebarBtn = page.locator("app-sidebar button").first();
+                    if (sidebarBtn.isVisible()) {
+                        sidebarBtn.click();
+                    }
+                }
                 page.mouse().move(900, 360);
             }
         }

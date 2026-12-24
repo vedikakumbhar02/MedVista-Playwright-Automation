@@ -72,4 +72,18 @@ class RoleAccessControlTest extends BaseTest {
         assertThat(nurseHome.isModuleTileVisible("In Patient")).isTrue();
         assertThat(nurseHome.isModuleTileVisible("Inventory")).isFalse();
     }
+
+    @Test
+    @Severity(SeverityLevel.NORMAL)
+    @RequiresRoles({UserRole.PHARMACY})
+    @DisplayName("Configured Pharmacy role authenticates cleanly via API and UI")
+    void shouldAuthenticatePharmacyRole() {
+        UserProfile pharmacyProfile = authFlow.fetchAuthenticatedProfile(UserRole.PHARMACY);
+
+        assertThat(pharmacyProfile.getCoreUserId()).isPositive();
+        assertThat(pharmacyProfile.getRoleCodes()).isNotEmpty();
+
+        HomeLauncherPage pharmacyHome = authFlow.loginFreshViaUi(UserRole.PHARMACY);
+        assertThat(pharmacyHome.currentUrl()).contains("/#/home");
+    }
 }
