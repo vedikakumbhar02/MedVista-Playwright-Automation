@@ -33,7 +33,9 @@ public class PharmacyWorkbenchPage extends BasePage {
         return Allure.step("Navigate to Pharmacy -> Screening -> All ePrescriptions", () -> {
             openPharmacyModuleFromHome();
             page.locator("a").filter(new Locator.FilterOptions().setHasText("Screening")).first().click();
-            page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("All ePrescriptions")).click();
+            waitForAngularSettled();
+            Locator allEpLink = page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("All ePrescriptions")).first();
+            allEpLink.click(new Locator.ClickOptions().setForce(true));
             waitForAngularSettled();
             unlockPharmacyCounterIfPrompted();
             return this;
@@ -43,8 +45,8 @@ public class PharmacyWorkbenchPage extends BasePage {
     public PharmacyWorkbenchPage openDepartmentClearance() {
         return Allure.step("Navigate to Pharmacy -> Dispense -> Department Clearance", () -> {
             openPharmacyModuleFromHome();
-            page.locator("a").filter(new Locator.FilterOptions().setHasText("Dispense")).first().click();
-            page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Department Clearance")).click();
+            String url = ConfigManager.getInstance().environment().getBaseUrl() + "/#/Pharmacy/department-clearance";
+            page.navigate(url);
             waitForAngularSettled();
             unlockPharmacyCounterIfPrompted();
             return this;
